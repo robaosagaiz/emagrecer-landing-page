@@ -1,25 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Stethoscope, 
-  Apple, 
-  Clock, 
-  Activity, 
-  FileText, 
-  ChevronDown, 
-  ChevronUp, 
-  CheckCircle2, 
-  Calendar, 
-  Microscope, 
-  ScanLine, 
-  UserCheck,
-  Instagram,
-  MapPin,
-  Phone,
-  ArrowRight
+  Stethoscope, Apple, Clock, Activity, FileText, ChevronDown, ChevronUp, 
+  CheckCircle2, Calendar, Microscope, ScanLine, UserCheck, Instagram, 
+  MapPin, Phone, ArrowRight
 } from 'lucide-react';
 
 /* =============================================================================
-  ÁREA DE CONFIGURAÇÃO (Atualizada com Links e Mensagens)
+  ÁREA DE CONFIGURAÇÃO (Atualizada)
   =============================================================================
 */
 
@@ -40,9 +27,6 @@ const CONFIG = {
     logo: "https://firebasestorage.googleapis.com/v0/b/smartloss.firebasestorage.app/o/landing%20page%20docs%2FColor%20logo%20-%20no%20background.png?alt=media&token=5f662965-8a81-4d5f-acc7-2a2ea90da975",
     techImage: "https://images.unsplash.com/photo-1579684385136-36aa75bd934c?auto=format&fit=crop&q=80" 
   },
-
-  // TRACKING
-  gtmId: "GTM-5MDWHJP6",
   
   // CONTATO E REDES SOCIAIS
   whatsapp: {
@@ -54,39 +38,6 @@ const CONFIG = {
     instagramClara: "https://www.instagram.com/nutriclaramn",
     maps: "https://maps.app.goo.gl/AsV8GsD31DwLdYk98"
   }
-};
-
-/* =============================================================================
-  FIM DA ÁREA DE CONFIGURAÇÃO
-  =============================================================================
-*/
-
-// Componente para Injetar o GTM
-const GoogleTagManager = ({ gtmId }) => {
-  useEffect(() => {
-    if (!gtmId) return;
-    const script = document.createElement('script');
-    script.innerHTML = `
-      (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-      new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-      j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-      'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-      })(window,document,'script','dataLayer','${gtmId}');
-    `;
-    document.head.appendChild(script);
-
-    const noscript = document.createElement('noscript');
-    const iframe = document.createElement('iframe');
-    iframe.src = `https://www.googletagmanager.com/ns.html?id=${gtmId}`;
-    iframe.height = "0";
-    iframe.width = "0";
-    iframe.style.display = "none";
-    iframe.style.visibility = "hidden";
-    noscript.appendChild(iframe);
-    document.body.appendChild(noscript);
-    return () => {};
-  }, [gtmId]);
-  return null;
 };
 
 const CTAButton = ({ text, subtext, onClick, className = "" }) => (
@@ -149,21 +100,17 @@ export default function App() {
     }
   };
 
-  // Função centralizada para abrir WhatsApp com mensagem
   const openWhatsapp = () => {
     const messageEncoded = encodeURIComponent(CONFIG.whatsapp.message);
     window.open(`https://wa.me/${CONFIG.whatsapp.number}?text=${messageEncoded}`, '_blank');
   };
 
-  // Função auxiliar para abrir links externos
   const openLink = (url) => {
     window.open(url, '_blank');
   };
 
   return (
     <div className="font-sans text-slate-800 bg-slate-50 antialiased">
-      <GoogleTagManager gtmId={CONFIG.gtmId} />
-
       {/* --- Header / Navbar --- */}
       <header className={`fixed w-full z-50 transition-all duration-300 ${isScrolled ? 'bg-white/95 backdrop-blur-md shadow-sm py-2' : 'bg-transparent py-4'}`}>
         <div className="container mx-auto px-4 md:px-6 flex justify-between items-center">
@@ -192,7 +139,7 @@ export default function App() {
           </nav>
 
           <button 
-            onClick={openWhatsapp} // Alterado para abrir WhatsApp
+            onClick={openWhatsapp}
             className={`hidden md:block px-6 py-2.5 rounded-full text-sm font-bold transition-all shadow-md hover:shadow-lg ${isScrolled ? 'text-white hover:opacity-90' : 'bg-white text-slate-900 hover:bg-slate-50'}`}
             style={isScrolled ? { backgroundColor: CONFIG.colors.secondary } : {}}
           >
@@ -238,7 +185,7 @@ export default function App() {
               <CTAButton 
                 text="Quero agendar minha avaliação" 
                 subtext="Vagas limitadas para este mês"
-                onClick={openWhatsapp} // Alterado para abrir WhatsApp
+                onClick={openWhatsapp} 
               />
             </div>
             
@@ -439,7 +386,7 @@ export default function App() {
                 ))}
               </ul>
               <div className="mt-8">
-                <CTAButton onClick={openWhatsapp} text="Sim, eu me identifico" /> {/* Alterado para abrir WhatsApp */}
+                <CTAButton onClick={openWhatsapp} text="Sim, eu me identifico" />
               </div>
             </div>
             <div className="bg-white p-8 rounded-2xl shadow-md border-t-4" style={{ borderColor: CONFIG.colors.secondary }}>
@@ -537,7 +484,7 @@ export default function App() {
       <footer className="bg-slate-950 py-12 border-t border-slate-900">
         <div className="container mx-auto px-4 md:px-6 text-center">
           <img src={CONFIG.images.logo} alt="Logo Rodapé" className="h-16 w-auto mx-auto mb-6 object-contain opacity-90" />
-          <p className="text-slate-400 text-sm">&copy; {new Date().getFullYear()} Dr. Robson Chamon & Nutri Clara Maria. Todos os direitos reservados.</p>
+          <p className="text-slate-400 text-sm">© {new Date().getFullYear()} Dr. Robson Chamon & Nutri Clara Maria. Todos os direitos reservados.</p>
         </div>
       </footer>
     </div>
