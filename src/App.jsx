@@ -44,7 +44,6 @@ const CONFIG = {
     logo: "https://firebasestorage.googleapis.com/v0/b/smartloss.firebasestorage.app/o/landing%20page%20docs%2FColor%20logo%20-%20no%20background.png?alt=media&token=5f662965-8a81-4d5f-acc7-2a2ea90da975",
     techImage: "https://images.unsplash.com/photo-1579684385136-36aa75bd934c?auto=format&fit=crop&q=80",
   },
-  gtmId: "GTM-5MDWHJP6",
   whatsapp: {
     number: "5527997451426",
     message: "Olá! Gostaria de saber mais informações sobre o protocolo de emagrecimento."
@@ -92,31 +91,6 @@ const stagger = {
 const staggerFast = {
   hidden: {},
   visible: { transition: { staggerChildren: 0.08 } }
-};
-
-// ─── GTM ────────────────────────────────────────────────────────────────────
-
-const GoogleTagManager = ({ gtmId }) => {
-  useEffect(() => {
-    if (!gtmId) return;
-    const script = document.createElement('script');
-    script.innerHTML = `
-      (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-      new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-      j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-      'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-      })(window,document,'script','dataLayer','${gtmId}');
-    `;
-    document.head.appendChild(script);
-    const noscript = document.createElement('noscript');
-    const iframe = document.createElement('iframe');
-    iframe.src = `https://www.googletagmanager.com/ns.html?id=${gtmId}`;
-    iframe.height = "0"; iframe.width = "0";
-    iframe.style.display = "none"; iframe.style.visibility = "hidden";
-    noscript.appendChild(iframe);
-    document.body.appendChild(noscript);
-  }, [gtmId]);
-  return null;
 };
 
 // ─── CTA Button ─────────────────────────────────────────────────────────────
@@ -214,7 +188,6 @@ export default function App() {
 
   return (
     <div className="font-sans text-slate-800 bg-slate-50 antialiased">
-      <GoogleTagManager gtmId={CONFIG.gtmId} />
 
       {/* ── HEADER ──────────────────────────────────────────────────────── */}
       <motion.header
