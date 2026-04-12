@@ -1,114 +1,150 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
 
-const BeforeAfterSlider = ({ beforeImage, afterImage }) => {
-  const [sliderPos, setSliderPos] = useState(50);
+/**
+ * BeforeAfterSlider
+ *
+ * When `handleOnly={true}` the slider position only changes when the user
+ * drags the centre handle — not by touching anywhere on the image area.
+ * This allows a parent card‑drag component (e.g. Framer Motion) to own the
+ * rest of the touch surface without fighting with this slider.
+ */
+const BeforeAfterSlider = ({ beforeImage, afterImage, handleOnly = false }) => {
+  const [pos, setPos] = useState(50);
   const containerRef = useRef(null);
   const dragging = useRef(false);
 
-  const getPos = useCallback((clientX) => {
+  const calcPos = useCallback((clientX) => {
     const rect = containerRef.current?.getBoundingClientRect();
     if (!rect) return 50;
     return Math.max(2, Math.min(98, ((clientX - rect.left) / rect.width) * 100));
   }, []);
 
-  const onMouseDown = () => { dragging.current = true; };
+  const startDrag = useCallback(
+    (e) => {
+      dragging.current = true;
+      setPos(calcPos(e.clientX));
+    },
+    [calcPos],
+  );
 
-  const onMouseMove = useCallback((e) => {
-    if (!dragging.current) return;
-    setSliderPos(getPos(e.clientX));
-  }, [getPos]);
+  const stopDrag = useCallback(() => {
+    dragging.current = false;
+  }, []);
 
-  const onMouseUp = useCallback(() => { dragging.current = false; }, []);
-
-  const onTouchMove = useCallback((e) => {
-    e.preventDefault();
-    setSliderPos(getPos(e.touches[0].clientX));
-  }, [getPos]);
+  const onPointerMove = useCallback(
+    (e) => {
+      if (!dragging.current) return;
+      setPos(calcPos(e.clientX));
+    },
+    [calcPos],
+  );
 
   useEffect(() => {
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', stopDrag);
     return () => {
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', stopDrag);
     };
-  }, [onMouseMove, onMouseUp]);
+  }, [onPointerMove, stopDrag]);
 
-  // Animate slider on mount for UX hint
+  // Swing left↔right once on mount as a UX hint
   useEffect(() => {
-    let dir = -1;
-    let pos = 50;
-    const hint = setInterval(() => {
-      pos += dir * 0.8;
-      if (pos <= 35) dir = 1;
-      if (pos >= 65) dir = -1;
-      setSliderPos(pos);
-    }, 16);
-    const stop = setTimeout(() => {
-      clearInterval(hint);
-      setSliderPos(50);
-    }, 2000);
-    return () => { clearInterval(hint); clearTimeout(stop); };
+    let direction = -1;
+    let current = 50;
+    const id = setInterval(() => {
+      current += direction * 1.2;
+      if (current <= 28) direction = 1;
+      if (current >= 72) direction = -1;
+      setPos(current);
+    }, 18);
+    const stopId = setTimeout(() => {
+      clearInterval(id);
+      setPos(50);
+    }, 2200);
+    return () => {
+      clearInterval(id);
+      clearTimeout(stopId);
+    };
   }, []);
 
   return (
     <div
       ref={containerRef}
-      className="relative overflow-hidden rounded-2xl select-none shadow-2xl"
-      style={{ aspectRatio: '16/9', cursor: 'col-resize' }}
-      onMouseDown={onMouseDown}
-      onTouchMove={onTouchMove}
-      onTouchStart={() => { dragging.current = true; }}
-      onTouchEnd={() => { dragging.current = false; }}
+      className="relative w-full h-full overflow-hidden select-none"
+      style={{ cursor: handleOnly ? 'default' : 'col-resize' }}
+      /* Only capture container-level pointer events when not in handleOnly mode */
+      onPointerDown={handleOnly ? undefined : startDrag}
     >
-      {/* After (right — base layer) */}
+      {/* ── After image (base) ───────────────────────────────────────── */}
       <div className="absolute inset-0">
         <img
           src={afterImage}
           alt="Depois"
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover object-top"
           draggable={false}
         />
-        <div className="absolute top-4 right-4 bg-emerald-500/90 backdrop-blur-sm text-white px-4 py-1.5 rounded-full text-sm font-bold shadow-lg flex items-center gap-1.5">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M20 6L9 17l-5-5"/></svg>
-          Depois do Protocolo
+        <div className="absolute top-3 right-3 bg-emerald-500/90 backdrop-blur-sm text-white px-2.5 py-1 rounded-full text-xs font-bold shadow pointer-events-none">
+          ✓ Depois
         </div>
       </div>
 
-      {/* Before (left — clipped) */}
+      {/* ── Before image (clipped to left of slider) ─────────────────── */}
       <div
         className="absolute inset-0"
-        style={{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }}
+        style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}
       >
         <img
           src={beforeImage}
           alt="Antes"
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover object-top"
           draggable={false}
-          style={{ filter: 'saturate(0.6) brightness(0.85)' }}
+          style={{ filter: 'saturate(0.45) brightness(0.80)' }}
         />
-        <div className="absolute top-4 left-4 bg-slate-800/90 backdrop-blur-sm text-white px-4 py-1.5 rounded-full text-sm font-bold shadow-lg">
-          Antes do Protocolo
+        <div className="absolute top-3 left-3 bg-slate-800/90 backdrop-blur-sm text-white px-2.5 py-1 rounded-full text-xs font-bold shadow pointer-events-none">
+          Antes
         </div>
       </div>
 
-      {/* Divider line + handle */}
+      {/* ── Divider line + draggable handle ──────────────────────────── */}
       <div
-        className="absolute top-0 bottom-0 z-20 pointer-events-none"
-        style={{ left: `${sliderPos}%` }}
+        className="absolute top-0 bottom-0 z-20"
+        style={{ left: `${pos}%`, pointerEvents: 'none' }}
       >
-        <div className="absolute top-0 bottom-0 w-0.5 bg-white/90 shadow-[0_0_8px_rgba(0,0,0,0.4)]" style={{ transform: 'translateX(-50%)' }} />
-        <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-11 h-11 bg-white rounded-full shadow-[0_4px_24px_rgba(0,0,0,0.25)] flex items-center justify-center border border-slate-100">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" className="text-slate-500">
-            <path d="M8 5L3 12L8 19M16 5L21 12L16 19" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+        {/* Vertical line */}
+        <div
+          className="absolute top-0 bottom-0 w-0.5 bg-white/90 shadow-sm"
+          style={{ transform: 'translateX(-50%)' }}
+        />
+
+        {/* Handle circle — only this element starts a slider drag */}
+        <div
+          className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2
+                     w-10 h-10 bg-white rounded-full shadow-xl
+                     flex items-center justify-center border border-slate-100
+                     active:scale-95 transition-transform"
+          style={{ pointerEvents: 'auto', cursor: 'col-resize', touchAction: 'none' }}
+          onPointerDown={(e) => {
+            e.stopPropagation(); // prevent parent card drag from starting
+            startDrag(e);
+          }}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            className="text-slate-500"
+          >
+            <path
+              d="M8 5L3 12L8 19M16 5L21 12L16 19"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
         </div>
-      </div>
-
-      {/* Drag hint text */}
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/50 backdrop-blur-sm text-white text-xs px-3 py-1 rounded-full pointer-events-none">
-        ← Arraste para comparar →
       </div>
     </div>
   );

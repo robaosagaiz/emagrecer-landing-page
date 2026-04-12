@@ -24,7 +24,42 @@ import {
   Shield,
   Zap,
 } from 'lucide-react';
-import BeforeAfterSlider from './components/BeforeAfterSlider';
+import CardStackCarousel from './components/CardStackCarousel';
+
+// 5 placeholder before/after pairs — replace with real patient photos later
+// Portrait crop: w=400 h=560 (~5:7 ratio)
+const TRANSFORMATION_CARDS = [
+  {
+    label: 'Ana S., 42 anos',
+    result: '−14 kg em 4 meses',
+    before: 'https://images.unsplash.com/photo-1587614382346-4ec70e388b28?auto=format&fit=crop&w=400&h=560&q=80',
+    after:  'https://images.unsplash.com/photo-1571019613576-2b22c76fd955?auto=format&fit=crop&w=400&h=560&q=80',
+  },
+  {
+    label: 'Carlos M., 48 anos',
+    result: '−18 kg em 5 meses',
+    before: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&h=560&q=80',
+    after:  'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=400&h=560&q=80',
+  },
+  {
+    label: 'Fernanda L., 35 anos',
+    result: '−10 kg em 3 meses',
+    before: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&h=560&q=80',
+    after:  'https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?auto=format&fit=crop&w=400&h=560&q=80',
+  },
+  {
+    label: 'Roberto A., 52 anos',
+    result: '−22 kg em 6 meses',
+    before: 'https://images.unsplash.com/photo-1557053910-d9eadeed1c58?auto=format&fit=crop&w=400&h=560&q=80',
+    after:  'https://images.unsplash.com/photo-1477332552946-cfb384aeaf1c?auto=format&fit=crop&w=400&h=560&q=80',
+  },
+  {
+    label: 'Marcia K., 45 anos',
+    result: '−16 kg em 5 meses',
+    before: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&h=560&q=80',
+    after:  'https://images.unsplash.com/photo-1538805060514-97d9cc17730c?auto=format&fit=crop&w=400&h=560&q=80',
+  },
+];
 
 /* =============================================================================
   ÁREA DE CONFIGURAÇÃO
@@ -43,8 +78,6 @@ const CONFIG = {
     nutriClara: "https://firebasestorage.googleapis.com/v0/b/smartloss.firebasestorage.app/o/landing%20page%20docs%2Ffoto_Clara.jpg?alt=media&token=bab4bd32-429a-4d23-a5b4-62e4e638746c",
     logo: "https://firebasestorage.googleapis.com/v0/b/smartloss.firebasestorage.app/o/landing%20page%20docs%2FColor%20logo%20-%20no%20background.png?alt=media&token=5f662965-8a81-4d5f-acc7-2a2ea90da975",
     techImage: "https://images.unsplash.com/photo-1579684385136-36aa75bd934c?auto=format&fit=crop&q=80",
-    beforeImg: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=1200&h=675",
-    afterImg:  "https://images.unsplash.com/photo-1571019613576-2b22c76fd955?auto=format&fit=crop&q=80&w=1200&h=675",
   },
   gtmId: "GTM-5MDWHJP6",
   whatsapp: {
@@ -673,69 +706,74 @@ export default function App() {
         </div>
       </Section>
 
-      {/* ── BEFORE / AFTER SLIDER ───────────────────────────────────────── */}
-      <Section className="py-24 bg-white">
+      {/* ── BEFORE / AFTER CARD STACK ───────────────────────────────────── */}
+      <Section className="py-24 bg-white" style={{ overflow: 'visible' }}>
         {/* Top wave */}
         <div className="absolute top-0 left-0 right-0 h-16"
           style={{ backgroundColor: CONFIG.colors.primary, clipPath: 'polygon(0 0, 100% 0, 100% 100%, 0 0)' }} />
 
-        <div className="container mx-auto px-4 md:px-6">
-          <motion.div
-            variants={fadeInUp}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-80px" }}
-            className="text-center mb-12"
-          >
-            <div
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase mb-4"
-              style={{ backgroundColor: `${CONFIG.colors.secondary}18`, color: CONFIG.colors.secondary }}
+        <div className="container mx-auto px-4 md:px-6 relative z-10">
+          <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
+
+            {/* Left — text */}
+            <motion.div
+              variants={fadeInLeft}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, margin: "-80px" }}
+              className="lg:w-1/2 text-center lg:text-left"
             >
-              <TrendingDown size={14} /> Resultados Reais
-            </div>
-            <h2 className="text-4xl md:text-5xl font-bold text-slate-900 mb-4">
-              A transformação é <span style={{ color: CONFIG.colors.secondary }}>visível e mensurável</span>
-            </h2>
-            <p className="text-slate-500 text-lg max-w-2xl mx-auto leading-relaxed">
-              Nosso protocolo vai além da estética — ele mede, acompanha e comprova cada etapa da sua evolução com tecnologia de ponta.
-            </p>
-          </motion.div>
+              <div
+                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase mb-5"
+                style={{ backgroundColor: `${CONFIG.colors.secondary}18`, color: CONFIG.colors.secondary }}
+              >
+                <TrendingDown size={14} /> Resultados Reais
+              </div>
+              <h2 className="text-4xl md:text-5xl font-bold text-slate-900 mb-5 leading-tight">
+                A transformação é{' '}
+                <span style={{ color: CONFIG.colors.secondary }}>visível e mensurável</span>
+              </h2>
+              <p className="text-slate-500 text-lg leading-relaxed mb-8">
+                Cada paciente tem uma história única. Nosso protocolo mede, acompanha e documenta cada etapa da sua evolução com tecnologia de ponta.
+              </p>
 
-          <motion.div
-            variants={scaleIn}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-60px" }}
-            className="max-w-4xl mx-auto"
-          >
-            <BeforeAfterSlider
-              beforeImage={CONFIG.images.beforeImg}
-              afterImage={CONFIG.images.afterImg}
-            />
-          </motion.div>
-
-          {/* Supporting points */}
-          <motion.div
-            variants={stagger}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6 max-w-3xl mx-auto"
-          >
-            {[
-              { label: "Composição corporal monitorada", sub: "Ultrassom + Bioimpedância" },
-              { label: "Evolução documentada", sub: "Cada consulta registrada" },
-              { label: "Resultados sustentáveis", sub: "Sem efeito sanfona" },
-            ].map((item, i) => (
-              <motion.div key={i} variants={fadeInUp} className="flex items-start gap-3 bg-slate-50 rounded-xl p-4 border border-slate-100">
-                <CheckCircle2 size={20} className="mt-0.5 shrink-0" style={{ color: CONFIG.colors.secondary }} />
-                <div>
-                  <p className="font-semibold text-slate-800 text-sm">{item.label}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{item.sub}</p>
-                </div>
+              <motion.div
+                variants={stagger}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                className="space-y-3 mb-10"
+              >
+                {[
+                  { label: "Composição corporal monitorada", sub: "Ultrassom + Bioimpedância" },
+                  { label: "Evolução documentada em cada consulta", sub: "Relatórios detalhados" },
+                  { label: "Resultados sustentáveis e sem efeito sanfona", sub: "Protocolo integrado" },
+                ].map((item, i) => (
+                  <motion.div key={i} variants={fadeInUp} className="flex items-start gap-3">
+                    <CheckCircle2 size={20} className="mt-0.5 shrink-0" style={{ color: CONFIG.colors.secondary }} />
+                    <div>
+                      <p className="font-semibold text-slate-800 text-sm">{item.label}</p>
+                      <p className="text-xs text-slate-500">{item.sub}</p>
+                    </div>
+                  </motion.div>
+                ))}
               </motion.div>
-            ))}
-          </motion.div>
+
+              <CTAButton onClick={openWhatsapp} text="Quero minha transformação" />
+            </motion.div>
+
+            {/* Right — card stack */}
+            <motion.div
+              variants={fadeInRight}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, margin: "-60px" }}
+              className="lg:w-1/2 flex justify-center"
+            >
+              <CardStackCarousel cards={TRANSFORMATION_CARDS} />
+            </motion.div>
+
+          </div>
         </div>
       </Section>
 
