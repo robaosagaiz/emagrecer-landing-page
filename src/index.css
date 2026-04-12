@@ -1,3 +1,113 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ============================================================
+   Custom Animations & Utilities
+   ============================================================ */
+
+@layer utilities {
+  /* Pulse ring for CTA buttons */
+  .pulse-ring::before,
+  .pulse-ring::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 9999px;
+    border: 2px solid currentColor;
+    opacity: 0;
+    animation: pulse-ring 2.5s ease-out infinite;
+  }
+  .pulse-ring::after {
+    animation-delay: 1.25s;
+  }
+
+  /* Shimmer gradient text */
+  .shimmer-text {
+    background-size: 200% auto;
+    animation: shimmer 4s linear infinite;
+  }
+
+  /* Floating orb */
+  .float-slow {
+    animation: float 8s ease-in-out infinite;
+  }
+  .float-medium {
+    animation: float 5s ease-in-out infinite;
+  }
+
+  /* Section wave divider */
+  .wave-bottom {
+    position: relative;
+  }
+  .wave-bottom::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    right: 0;
+    height: 80px;
+    background: inherit;
+    clip-path: ellipse(55% 100% at 50% 0%);
+  }
+
+  /* Glow button */
+  .glow-pink {
+    box-shadow: 0 0 20px rgba(241, 72, 117, 0.4), 0 4px 24px rgba(241, 72, 117, 0.2);
+  }
+  .glow-pink:hover {
+    box-shadow: 0 0 32px rgba(241, 72, 117, 0.6), 0 8px 32px rgba(241, 72, 117, 0.3);
+  }
+
+  /* Line draw animation */
+  .line-draw {
+    stroke-dasharray: 1000;
+    stroke-dashoffset: 1000;
+    animation: line-draw 1.5s ease forwards;
+  }
+}
+
+@keyframes pulse-ring {
+  0%   { transform: scale(1);   opacity: 0.6; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+@keyframes shimmer {
+  0%   { background-position: 200% center; }
+  100% { background-position: -200% center; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  33%       { transform: translateY(-18px) rotate(2deg); }
+  66%       { transform: translateY(-8px) rotate(-1deg); }
+}
+
+@keyframes line-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes gradient-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50%       { background-position: 100% 50%; }
+}
+
+/* Smooth scroll */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #F14875;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #d63660;
+}
