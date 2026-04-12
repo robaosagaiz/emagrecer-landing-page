@@ -41,9 +41,6 @@ const CONFIG = {
     techImage: "https://images.unsplash.com/photo-1579684385136-36aa75bd934c?auto=format&fit=crop&q=80" 
   },
 
-  // TRACKING
-  gtmId: "GTM-5MDWHJP6",
-  
   // CONTATO E REDES SOCIAIS
   whatsapp: {
     number: "5527997451426",
@@ -60,34 +57,6 @@ const CONFIG = {
   FIM DA ÁREA DE CONFIGURAÇÃO
   =============================================================================
 */
-
-// Componente para Injetar o GTM
-const GoogleTagManager = ({ gtmId }) => {
-  useEffect(() => {
-    if (!gtmId) return;
-    const script = document.createElement('script');
-    script.innerHTML = `
-      (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-      new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-      j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-      'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-      })(window,document,'script','dataLayer','${gtmId}');
-    `;
-    document.head.appendChild(script);
-
-    const noscript = document.createElement('noscript');
-    const iframe = document.createElement('iframe');
-    iframe.src = `https://www.googletagmanager.com/ns.html?id=${gtmId}`;
-    iframe.height = "0";
-    iframe.width = "0";
-    iframe.style.display = "none";
-    iframe.style.visibility = "hidden";
-    noscript.appendChild(iframe);
-    document.body.appendChild(noscript);
-    return () => {};
-  }, [gtmId]);
-  return null;
-};
 
 const CTAButton = ({ text, subtext, onClick, className = "" }) => (
   <button 
@@ -162,8 +131,6 @@ export default function App() {
 
   return (
     <div className="font-sans text-slate-800 bg-slate-50 antialiased">
-      <GoogleTagManager gtmId={CONFIG.gtmId} />
-
       {/* --- Header / Navbar --- */}
       <header className={`fixed w-full z-50 transition-all duration-300 ${isScrolled ? 'bg-white/95 backdrop-blur-md shadow-sm py-2' : 'bg-transparent py-4'}`}>
         <div className="container mx-auto px-4 md:px-6 flex justify-between items-center">
