@@ -45,7 +45,7 @@ const CONFIG = {
     techImage: "https://images.unsplash.com/photo-1579684385136-36aa75bd934c?auto=format&fit=crop&q=80",
   },
   whatsapp: {
-    number: "5527997451426",
+    number: "5527999684359",
     message: "Olá! Gostaria de saber mais informações sobre o protocolo de emagrecimento."
   },
   links: {
