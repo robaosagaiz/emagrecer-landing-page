@@ -1,0 +1,14 @@
+{
+  "name": "@chamon/hawthorne-motion",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "capture": "node scripts/capture.mjs",
+    "render": "node scripts/render.mjs",
+    "verify": "node ../../scripts/verify-hawthorne-media.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

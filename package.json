@@ -13,6 +13,9 @@
     "test:e2e": "npm run build && playwright test tests/landing.spec.js",
     "test": "npm run test:api && npm run test:e2e",
     "verify:tracking": "node scripts/verify-tracking.mjs",
+    "verify:media": "node scripts/verify-hawthorne-media.mjs",
+    "motion:hawthorne:capture": "node motion/hawthorne/scripts/capture.mjs",
+    "motion:hawthorne:render": "node motion/hawthorne/scripts/render.mjs",
     "check": "npm run lint && npm run build && npm run verify:tracking && npm run test:api"
   },
   "dependencies": {

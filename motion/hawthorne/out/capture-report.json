@@ -1,0 +1,60 @@
+{
+  "source_sha": "5709f8fbb79b01f57f91a9351eb3c45320dd52b9",
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "device_scale_factor": 2
+  },
+  "synthetic_data_only": true,
+  "production_network_requests": 0,
+  "components": [
+    "src/components/Dashboard/TodayView.tsx",
+    "src/components/Dashboard/BottomNav.tsx",
+    "src/components/Dashboard/ProgressView.tsx",
+    "src/components/Dashboard/MealPlanView.tsx",
+    "src/components/Dashboard/LinhaRetaView.tsx",
+    "src/components/Dashboard/LinhaRetaGlucoseChart.tsx"
+  ],
+  "captures": [
+    {
+      "id": "today",
+      "file": "screens/today.webp",
+      "sha256": "010acbe2e46b0b0ce6afd442dc9f458f27077e334cfd5073e13d382af4975b82",
+      "bytes": 194460,
+      "css_dimensions": {
+        "cssWidth": 390,
+        "cssHeight": 2222
+      }
+    },
+    {
+      "id": "progress",
+      "file": "screens/progress.webp",
+      "sha256": "7288b0365b16d451963984a0ecd3c81a09eea5ea683a1af3a9e628e0b60f5d3f",
+      "bytes": 130152,
+      "css_dimensions": {
+        "cssWidth": 390,
+        "cssHeight": 1439
+      }
+    },
+    {
+      "id": "plan",
+      "file": "screens/plan.webp",
+      "sha256": "370f806189908dc8ebcfbba956da105ce5e257c3555c63efd799d4869eeb5088",
+      "bytes": 136860,
+      "css_dimensions": {
+        "cssWidth": 390,
+        "cssHeight": 1323
+      }
+    },
+    {
+      "id": "linha-reta",
+      "file": "screens/linha-reta.webp",
+      "sha256": "e5b1db7aa303eeffea539b601d21d02b13f39716d76ff116e700cdfc6b47625a",
+      "bytes": 478216,
+      "css_dimensions": {
+        "cssWidth": 390,
+        "cssHeight": 5045
+      }
+    }
+  ]
+}

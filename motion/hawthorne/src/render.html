@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=1280,height=720" />
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    html, body { width: 1280px; height: 720px; margin: 0; overflow: hidden; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif; background: #0b4a2e; }
+    .canvas { position: relative; width: 1280px; height: 720px; overflow: hidden; color: #f7faf8; background: #0b4a2e; }
+    .scene { position: absolute; inset: 0; overflow: hidden; opacity: 0; }
+    .scene::before { position: absolute; inset: 0; content: ""; opacity: .7; background:
+      radial-gradient(circle at 18% 18%, rgba(101,185,90,.2), transparent 26%),
+      radial-gradient(circle at 86% 82%, rgba(232,237,229,.12), transparent 32%),
+      linear-gradient(135deg, #073c25 0%, #0b4a2e 55%, #013b25 100%); }
+    .scene--light { color: #123f31; background: #eae4dd; }
+    .scene--light::before { background:
+      radial-gradient(circle at 18% 20%, rgba(101,185,90,.15), transparent 26%),
+      linear-gradient(135deg, #f7f3ed, #e8ede5); }
+    .grain { position: absolute; inset: 0; opacity: .09; background-image: radial-gradient(rgba(255,255,255,.8) .6px, transparent .6px); background-size: 7px 7px; }
+    .curve { position: absolute; width: 680px; height: 680px; border: 1px solid rgba(101,185,90,.38); border-radius: 50%; }
+    .curve--a { top: -445px; right: -40px; }
+    .curve--b { bottom: -520px; left: -40px; border-width: 2px; }
+    .dots { position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(101,185,90,.55) 0 2px, transparent 2.4px); background-size: 58px 58px; mask-image: linear-gradient(to right, transparent, black 25%, transparent 75%); opacity: .24; }
+    .safe { position: absolute; inset: 54px 74px; display: flex; align-items: center; }
+    .copy { position: relative; z-index: 4; width: 53%; }
+    .eyebrow { display: flex; align-items: center; gap: 12px; margin: 0 0 22px; color: #91d785; font-size: 15px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    .eyebrow::before { width: 28px; height: 2px; content: ""; background: #65b95a; }
+    h1, h2 { margin: 0; font-family: Georgia, "New York", serif; font-weight: 500; letter-spacing: -.035em; }
+    h1 { max-width: 900px; font-size: 67px; line-height: .98; }
+    h2 { font-size: 52px; line-height: 1.04; }
+    p { margin: 20px 0 0; max-width: 590px; color: rgba(240,248,243,.76); font-size: 21px; line-height: 1.45; }
+    .scene--light p { color: #566861; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+    .pill { padding: 9px 14px; border: 1px solid rgba(174,219,170,.36); border-radius: 999px; color: #dff5df; background: rgba(0,0,0,.1); font-size: 13px; font-weight: 800; letter-spacing: .04em; }
+    .brand-intro { position: relative; z-index: 5; width: 100%; text-align: center; }
+    .symbol-plate { display: grid; place-items: center; width: 116px; height: 116px; margin: 0 auto 30px; overflow: hidden; border: 1px solid rgba(255,255,255,.35); border-radius: 34px; background: #f7f3ed; box-shadow: 0 30px 90px rgba(0,0,0,.25); }
+    .symbol-plate img { display: block; width: 104px; height: 104px; object-fit: contain; }
+    .brand-intro h1 { margin: 0 auto; font-size: 59px; }
+    .brand-intro small { display: block; margin-top: 22px; color: #a8dca3; font-size: 15px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+    .phone { position: absolute; z-index: 5; top: 50px; right: 86px; width: 366px; height: 620px; padding: 11px; overflow: hidden; border: 1px solid rgba(255,255,255,.4); border-radius: 47px; background: #101c18; box-shadow: 0 38px 100px rgba(0,0,0,.34); }
+    .phone::before { position: absolute; z-index: 3; top: 18px; left: 50%; width: 90px; height: 19px; content: ""; transform: translateX(-50%); border-radius: 99px; background: #101c18; }
+    .phone-screen { width: 100%; height: 100%; overflow: hidden; border-radius: 37px; background: #f8fafc; }
+    .phone-screen img { display: block; width: 100%; height: auto; transform: translateY(0); will-change: transform; }
+    .phone-left { right: auto; left: 78px; }
+    .copy-right { width: 47%; margin-left: auto; padding-left: 34px; }
+    .scene--light .eyebrow { color: #1f6a44; }
+    .scene--light .pill { color: #154b37; border-color: rgba(31,106,68,.22); background: rgba(101,185,90,.11); }
+    .mosaic { position: absolute; z-index: 5; inset: 80px 64px 62px; }
+    .mini-phone { position: absolute; width: 247px; height: 500px; padding: 8px; overflow: hidden; border: 1px solid rgba(255,255,255,.25); border-radius: 34px; background: #0b241a; box-shadow: 0 28px 70px rgba(0,0,0,.28); }
+    .mini-phone > div { width: 100%; height: 100%; overflow: hidden; border-radius: 27px; background: #fff; }
+    .mini-phone img { display: block; width: 100%; height: auto; }
+    .mini-phone:nth-child(1) { left: 20px; top: 34px; transform: rotate(-5deg); }
+    .mini-phone:nth-child(2) { left: 285px; top: 0; transform: rotate(-1deg); }
+    .mini-phone:nth-child(3) { right: 285px; top: 0; transform: rotate(1deg); }
+    .mini-phone:nth-child(4) { right: 20px; top: 34px; transform: rotate(5deg); }
+    .mosaic-copy { position: absolute; z-index: 8; left: 50%; bottom: 25px; width: 850px; padding: 20px 30px; transform: translateX(-50%); border: 1px solid rgba(255,255,255,.22); border-radius: 24px; background: rgba(7,60,37,.88); box-shadow: 0 22px 60px rgba(0,0,0,.25); text-align: center; backdrop-filter: blur(12px); }
+    .mosaic-copy h2 { font-size: 41px; }
+    .mosaic-copy p { max-width: none; margin-top: 9px; font-size: 17px; }
+    .line-accent { position: absolute; z-index: 2; left: 60px; top: 365px; width: 530px; height: 180px; }
+    .line-accent svg { width: 100%; height: 100%; overflow: visible; }
+    .line-accent path { fill: none; stroke: rgba(101,185,90,.58); stroke-width: 3; stroke-linecap: round; }
+    .final-lockup { position: relative; z-index: 4; width: 100%; text-align: center; }
+    .final-lockup img { display: block; width: 420px; max-height: 120px; margin: 0 auto 28px; object-fit: contain; }
+    .final-lockup h2 { max-width: 960px; margin: 0 auto; font-size: 57px; }
+    .final-lockup p { max-width: none; margin-top: 24px; color: #4d6359; font-size: 16px; font-weight: 800; letter-spacing: .07em; }
+    .progress-rail { position: absolute; z-index: 20; left: 74px; right: 74px; bottom: 28px; height: 2px; background: rgba(255,255,255,.16); }
+    .scene--light .progress-rail { background: rgba(11,74,46,.13); }
+    .progress-rail span { display: block; height: 100%; width: 0; background: #65b95a; }
+  </style>
+</head>
+<body>
+  <main class="canvas">
+    <section class="scene" data-scene="0">
+      <div class="grain"></div><div class="dots"></div><div class="curve curve--a"></div><div class="curve curve--b"></div>
+      <div class="safe"><div class="brand-intro"><div class="symbol-plate"><img src="../public/logos/logo-symbol-gradient-fundo-claro.png" alt="" /></div><h1>O cuidado continua quando a consulta termina.</h1><small>Protocolo Hawthorne · Dados que transformam</small></div></div>
+      <div class="progress-rail"><span></span></div>
+    </section>
+    <section class="scene" data-scene="1">
+      <div class="grain"></div><div class="curve curve--a"></div><div class="line-accent"><svg viewBox="0 0 530 180"><path d="M0 140 C90 110 130 20 220 80 S390 150 530 35" /></svg></div>
+      <div class="safe"><div class="copy"><div class="eyebrow">Acompanhamento em contexto</div><h2>Hoje, em um só lugar.</h2><p>Registros claros para orientar o próximo passo.</p><div class="pill-row"><span class="pill">energia</span><span class="pill">proteína</span><span class="pill">refeições</span><span class="pill">rotina</span></div></div></div>
+      <div class="phone"><div class="phone-screen"><img data-scroll="today" src="../public/screens/today.webp" alt="" /></div></div>
+      <div class="progress-rail"><span></span></div>
+    </section>
+    <section class="scene" data-scene="2">
+      <div class="grain"></div><div class="dots"></div>
+      <div class="mosaic"><div class="mini-phone"><div><img src="../public/screens/today.webp" alt="" /></div></div><div class="mini-phone"><div><img src="../public/screens/progress.webp" alt="" /></div></div><div class="mini-phone"><div><img src="../public/screens/plan.webp" alt="" /></div></div><div class="mini-phone"><div><img src="../public/screens/linha-reta.webp" alt="" /></div></div></div>
+      <div class="mosaic-copy"><h2>O dia, o plano e a evolução conversam entre si.</h2><p>Hoje · Evolução · Atividades · Plano · Perfil</p></div>
+      <div class="progress-rail"><span></span></div>
+    </section>
+    <section class="scene scene--light" data-scene="3">
+      <div class="grain"></div><div class="curve curve--b"></div>
+      <div class="phone phone-left"><div class="phone-screen"><img data-scroll="progress" src="../public/screens/progress.webp" alt="" /></div></div>
+      <div class="safe"><div class="copy copy-right"><div class="eyebrow">Evolução no tempo</div><h2>O que muda, aparece no tempo.</h2><p>Peso, composição, atividade e adesão no mesmo contexto.</p><div class="pill-row"><span class="pill">gráficos reais</span><span class="pill">períodos</span><span class="pill">tendências</span></div></div></div>
+      <div class="progress-rail"><span></span></div>
+    </section>
+    <section class="scene" data-scene="4">
+      <div class="grain"></div><div class="dots"></div><div class="curve curve--a"></div>
+      <div class="safe"><div class="copy"><div class="eyebrow">Linha Reta</div><h2>Glicose em contexto.<br />Não isolada.</h2><p>Curva, refeições, treino e sono organizados para apoiar a decisão clínica.</p><div class="pill-row"><span class="pill">Monitoramento contínuo quando indicado.</span></div></div></div>
+      <div class="phone"><div class="phone-screen"><img data-scroll="linha" src="../public/screens/linha-reta.webp" alt="" /></div></div>
+      <div class="progress-rail"><span></span></div>
+    </section>
+    <section class="scene" data-scene="5">
+      <div class="grain"></div><div class="curve curve--a"></div>
+      <div class="mosaic"><div class="mini-phone"><div><img src="../public/screens/today.webp" alt="" /></div></div><div class="mini-phone"><div><img src="../public/screens/progress.webp" alt="" /></div></div><div class="mini-phone"><div><img src="../public/screens/plan.webp" alt="" /></div></div><div class="mini-phone"><div><img src="../public/screens/linha-reta.webp" alt="" /></div></div></div>
+      <div class="mosaic-copy"><h2>Dados para a equipe. Clareza para o paciente.</h2><p>Acompanhamento que ajuda a decidir, ajustar e continuar.</p></div>
+      <div class="progress-rail"><span></span></div>
+    </section>
+    <section class="scene scene--light" data-scene="6">
+      <div class="grain"></div><div class="curve curve--a"></div><div class="curve curve--b"></div>
+      <div class="safe"><div class="final-lockup"><img src="../public/logos/logo-horizontal-gradient-fundo-claro.png" alt="" /><h2>Dados que transformam decisões em resultados consistentes.</h2><p>PROTOCOLO HAWTHORNE · ACOMPANHAMENTO INDICADO INDIVIDUALMENTE</p></div></div>
+      <div class="progress-rail"><span></span></div>
+    </section>
+  </main>
+  <script>
+    const scenes = [
+      { start: 0, end: 3 }, { start: 3, end: 8 }, { start: 8, end: 12 },
+      { start: 12, end: 17 }, { start: 17, end: 24 }, { start: 24, end: 27 }, { start: 27, end: 30 }
+    ];
+    const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
+    const ease = (value) => { const x = clamp(value); return x * x * (3 - 2 * x); };
+    const alphaFor = (time, scene, index) => {
+      const fade = .38;
+      const inAlpha = index === 0 ? 1 : ease((time - scene.start) / fade);
+      const outAlpha = index === scenes.length - 1 ? 1 : 1 - ease((time - (scene.end - fade)) / fade);
+      return clamp(Math.min(inAlpha, outAlpha));
+    };
+    window.renderFrame = (frame) => {
+      const time = frame / 30;
+      document.querySelectorAll('.scene').forEach((element, index) => {
+        const scene = scenes[index];
+        const local = clamp((time - scene.start) / (scene.end - scene.start));
+        const alpha = time < scene.start - .01 || time > scene.end + .01 ? 0 : alphaFor(time, scene, index);
+        element.style.opacity = alpha.toFixed(4);
+        element.querySelector('.progress-rail span').style.width = `${local * 100}%`;
+        const copy = element.querySelector('.copy, .brand-intro, .mosaic-copy, .final-lockup');
+        if (copy) copy.style.transform = copy.classList.contains('mosaic-copy')
+          ? `translateX(-50%) translateY(${(1 - ease(local * 4)) * 18}px)`
+          : `translateY(${(1 - ease(local * 4)) * 18}px)`;
+      });
+      const today = document.querySelector('[data-scroll="today"]');
+      const progress = document.querySelector('[data-scroll="progress"]');
+      const linha = document.querySelector('[data-scroll="linha"]');
+      const tToday = clamp((time - 3) / 5);
+      const tProgress = clamp((time - 12) / 5);
+      const tLinha = clamp((time - 17) / 7);
+      today.style.transform = `translateY(${-ease(tToday) * 1120}px)`;
+      progress.style.transform = `translateY(${-ease(tProgress) * 460}px)`;
+      linha.style.transform = `translateY(${-ease(tLinha) * 1130}px)`;
+      document.body.dataset.frame = String(frame);
+    };
+    window.renderFrame(0);
+  </script>
+</body>
+</html>

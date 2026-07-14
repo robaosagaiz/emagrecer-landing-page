@@ -1000,67 +1000,6 @@ summary:focus-visible {
   font-size: 0.9rem;
 }
 
-.followup-section {
-  color: white;
-  background:
-    radial-gradient(circle at 88% 18%, rgba(200, 77, 98, 0.26), transparent 32%),
-    linear-gradient(128deg, #6e1830, #41152a 48%, #1c2d46 100%);
-}
-
-.followup-grid {
-  display: grid;
-  grid-template-columns: 0.8fr 1fr;
-  align-items: center;
-  gap: 115px;
-}
-
-.followup-copy .eyebrow {
-  color: #f2adba;
-}
-
-.followup-copy h2,
-.followup-copy p {
-  color: white;
-}
-
-.followup-copy p {
-  color: #d6c1c8;
-}
-
-.followup-features {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.followup-features article {
-  min-height: 220px;
-  padding: 28px;
-  background: rgba(30, 34, 53, 0.62);
-  backdrop-filter: blur(12px);
-}
-
-.followup-features svg {
-  margin-bottom: 54px;
-  color: #f2adba;
-}
-
-.followup-features h3 {
-  margin-bottom: 9px;
-  color: white;
-  font-family: 'DM Serif Display', Georgia, serif;
-  font-size: 1.45rem;
-  font-weight: 400;
-}
-
-.followup-features p {
-  margin: 0;
-  color: #c4c0c9;
-  font-size: 0.76rem;
-  line-height: 1.6;
-}
 
 .lola-section {
   background: #e9f3fb;
@@ -2027,7 +1966,6 @@ summary:focus-visible {
   .consultation-grid,
   .measurement-grid,
   .outcomes-grid,
-  .followup-grid,
   .lola-grid,
   .faq-grid {
     gap: 62px;
@@ -2100,7 +2038,6 @@ summary:focus-visible {
   .consultation-grid,
   .measurement-grid,
   .outcomes-grid,
-  .followup-grid,
   .lola-grid,
   .faq-grid {
     grid-template-columns: 1fr;
@@ -2147,10 +2084,6 @@ summary:focus-visible {
 
   .team-card__image {
     max-height: none;
-  }
-
-  .followup-grid {
-    gap: 50px;
   }
 
   .lola-grid {
@@ -2306,21 +2239,12 @@ summary:focus-visible {
     padding: 30px 24px;
   }
 
-  .outcome-lines,
-  .followup-features {
+  .outcome-lines {
     grid-template-columns: 1fr;
   }
 
   .outcome-lines > div {
     min-height: 155px;
-  }
-
-  .followup-features article {
-    min-height: 190px;
-  }
-
-  .followup-features svg {
-    margin-bottom: 38px;
   }
 
   .lola-demo {

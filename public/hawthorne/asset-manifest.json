@@ -1,0 +1,122 @@
+{
+  "schema_version": "hawthorne-motion-assets-v1",
+  "generated_at": "2026-07-14T20:51:58.635Z",
+  "source": {
+    "repository": "hawthorne-app",
+    "sha": "5709f8fbb79b01f57f91a9351eb3c45320dd52b9",
+    "components": [
+      "src/components/Dashboard/TodayView.tsx",
+      "src/components/Dashboard/BottomNav.tsx",
+      "src/components/Dashboard/ProgressView.tsx",
+      "src/components/Dashboard/MealPlanView.tsx",
+      "src/components/Dashboard/LinhaRetaView.tsx",
+      "src/components/Dashboard/LinhaRetaGlucoseChart.tsx"
+    ],
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "device_scale_factor": 2
+    },
+    "synthetic_data_only": true,
+    "production_network_requests": 0,
+    "captures": [
+      {
+        "id": "today",
+        "file": "screens/today.webp",
+        "sha256": "010acbe2e46b0b0ce6afd442dc9f458f27077e334cfd5073e13d382af4975b82",
+        "bytes": 194460,
+        "css_dimensions": {
+          "cssWidth": 390,
+          "cssHeight": 2222
+        }
+      },
+      {
+        "id": "progress",
+        "file": "screens/progress.webp",
+        "sha256": "7288b0365b16d451963984a0ecd3c81a09eea5ea683a1af3a9e628e0b60f5d3f",
+        "bytes": 130152,
+        "css_dimensions": {
+          "cssWidth": 390,
+          "cssHeight": 1439
+        }
+      },
+      {
+        "id": "plan",
+        "file": "screens/plan.webp",
+        "sha256": "370f806189908dc8ebcfbba956da105ce5e257c3555c63efd799d4869eeb5088",
+        "bytes": 136860,
+        "css_dimensions": {
+          "cssWidth": 390,
+          "cssHeight": 1323
+        }
+      },
+      {
+        "id": "linha-reta",
+        "file": "screens/linha-reta.webp",
+        "sha256": "e5b1db7aa303eeffea539b601d21d02b13f39716d76ff116e700cdfc6b47625a",
+        "bytes": 478216,
+        "css_dimensions": {
+          "cssWidth": 390,
+          "cssHeight": 5045
+        }
+      }
+    ]
+  },
+  "render": {
+    "duration_seconds": 30,
+    "fps": 30,
+    "dimensions": {
+      "width": 1280,
+      "height": 720
+    },
+    "timeline_frames": 900,
+    "capture_sampling_fps": 15,
+    "note": "Encoded at 30 fps from a deterministic 15 fps capture sequence; each sampled frame is repeated once."
+  },
+  "audio": {
+    "title": "Hawthorne Ambient — Procedural Original",
+    "provenance": "Original deterministic synthesis generated locally by motion/hawthorne/scripts/render.mjs; no samples, commercial music, model output or third-party recordings.",
+    "generator": "Additive PCM synthesis (organic pad, 92 BPM pulse, harmonic data ticks and scene chimes)",
+    "generated_on": "2026-07-14",
+    "vocals": false,
+    "target_lufs": -18,
+    "true_peak_limit_dbtp": -1.5,
+    "license": "Original work created for Chamon/Hawthorne; repository project use."
+  },
+  "claims": {
+    "cgm_qualifier_burned_in": "Monitoramento contínuo quando indicado.",
+    "final_qualifier_burned_in": "Protocolo Hawthorne · acompanhamento indicado individualmente"
+  },
+  "files": {
+    "poster": {
+      "file": "public/hawthorne/hawthorne-motion-poster.webp",
+      "bytes": 28466,
+      "sha256": "5f5db1262a6a911bfe5b925022a03bf6edee499959cb41111607c2930ae0c6eb"
+    },
+    "mp4": {
+      "file": "public/hawthorne/hawthorne-motion-720.mp4",
+      "bytes": 2965829,
+      "sha256": "f97f6037b4898a31b446d216c757690b9267565bda47ed1daa0c110e90afdf29"
+    },
+    "webm": {
+      "file": "public/hawthorne/hawthorne-motion-720.webm",
+      "bytes": 2933615,
+      "sha256": "53e954775376b56dcd24f3bb0f2e42eb843308233c21a1119b6299c090496148"
+    },
+    "audio_master": {
+      "file": "motion/hawthorne/public/audio/hawthorne-ambient.m4a",
+      "bytes": 562208,
+      "sha256": "8bc21b11d2f94502949155ba6d7783921f4bf74589d9e2e1277525adf806980c"
+    },
+    "logo_horizontal": {
+      "file": "motion/hawthorne/public/logos/logo-horizontal-gradient-fundo-claro.png",
+      "bytes": 894633,
+      "sha256": "a381737dd6e90f23860809170647730be7a7155edf6fa6be7a66bb5cae6365c5"
+    },
+    "logo_symbol": {
+      "file": "motion/hawthorne/public/logos/logo-symbol-gradient-fundo-claro.png",
+      "bytes": 845878,
+      "sha256": "4dbbb95627ba021ccb803f7dd644a5e6aa6d89bf470f75551d6556e188ffbb28"
+    }
+  }
+}

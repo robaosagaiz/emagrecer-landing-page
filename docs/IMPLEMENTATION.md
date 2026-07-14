@@ -1,4 +1,4 @@
-# Implementação — Sprint A do preview Lola
+# Implementação — preview Lola + Hawthorne Motion
 
 ## O que esta branch entrega
 
@@ -13,7 +13,34 @@ Esta branch implementa um preview isolado, reversível e sem integração extern
 - audit sanitizado e protegido por Basic Auth em `/api/lola/preview-audit`;
 - fallback humano quando o modelo falha, mantendo o WhatsApp direto independente da API.
 
-O texto regulatório `NÃO ESPECIALISTA` foi preservado. Não foram alterados produção, EasyPanel, CRM Black, Evolution, Google Sheets, grupos de WhatsApp, campanhas ou tracking IDs.
+O texto regulatório `NÃO ESPECIALISTA` permanece exatamente uma vez, visível no rodapé. A menção no card do Dr. Robson passou a terminar em `Cardiologista. Médico com pós-graduação em Nutrologia.`. Essa distância entre a menção e a ressalva foi executada conforme solicitado e não deve ser tratada como novo parecer jurídico; a suficiência deve ser validada com a assessoria/CRM. Não foram alterados produção, EasyPanel, CRM Black, Evolution, Google Sheets, grupos de WhatsApp, campanhas ou tracking IDs.
+
+## Hawthorne Motion (preview-only)
+
+A seção `#acompanhamento` usa um vídeo editorial de 30 segundos construído a partir da interface real do app Hawthorne no SHA `5709f8fbb79b01f57f91a9351eb3c45320dd52b9`. As quatro capturas são produzidas em worktree descartável pelos componentes reais `TodayView`, `ProgressView`, `MealPlanView`, `LinhaRetaView`, `LinhaRetaGlucoseChart` e `BottomNav`, com fixtures sintéticas identificadas como `demo-patient`/`Paciente demonstrativo` e bloqueio de toda rede externa.
+
+Nenhum dado ou request de paciente/produção participa da captura. O manifesto `public/hawthorne/asset-manifest.json` registra SHA, componentes, viewport, hashes, `synthetic_data_only: true`, `production_network_requests: 0`, codecs e provenance do áudio.
+
+Entregáveis web:
+
+- poster WebP 1280×720;
+- WebM 1280×720, VP9/Opus, 30 fps;
+- MP4 1280×720, H.264/AAC, 30 fps;
+- manifesto de hashes e provenance.
+
+A trilha é uma composição procedural original criada localmente pelo pipeline: pad aditivo, pulso discreto a 92 BPM, data ticks e chimes. Não usa música comercial, samples ou gravação de terceiros.
+
+O player é poster-first e reserva `aspect-ratio: 16 / 9`. As fontes de vídeo só entram no DOM quando a seção está próxima da viewport ou após um gesto de reprodução. Autoplay ocorre apenas mudo e `playsInline`; o som exige gesto. Fora da viewport ou com aba oculta o vídeo pausa. `prefers-reduced-motion` e Save-Data desativam load/autoplay automático, mantendo reprodução manual. Em erro de mídia, poster, resumo, benefícios e CTA continuam utilizáveis.
+
+Comandos offline:
+
+```bash
+npm run motion:hawthorne:capture
+npm run motion:hawthorne:render
+npm run verify:media
+```
+
+O rollback é restaurar a antiga seção estática de acompanhamento ou redeployar o commit anterior do preview. O player não altera Lola, handoff, WhatsApp, tracking, Consent Mode ou APIs.
 
 ## Arquitetura do preview
 
@@ -117,6 +144,7 @@ O retorno contém apenas código, estágio, status, timestamp e adapter. Não re
 ```bash
 npm install
 npm run check
+npm run verify:media
 npm run test:e2e
 npm audit
 ```

@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
   Activity,
-  Apple,
   ArrowRight,
   BarChart3,
   CalendarCheck,
   Check,
   ChevronRight,
   ClipboardCheck,
-  Clock3,
   Dna,
   HeartPulse,
   Instagram,
@@ -20,7 +18,6 @@ import {
   Quote,
   ScanLine,
   ShieldCheck,
-  Smartphone,
   Sparkles,
   Stethoscope,
   UserRoundCheck,
@@ -28,6 +25,7 @@ import {
   X,
 } from 'lucide-react';
 import CookieConsent from './components/CookieConsent';
+import HawthorneMotionShowcase from './components/HawthorneMotionShowcase';
 import LolaChat from './components/LolaChat';
 import { trackEvent } from './lib/analytics';
 import { captureAttribution } from './lib/attribution';
@@ -333,7 +331,7 @@ function App() {
                 <div className="team-card__content">
                   <span>Visão médica e cardiometabólica</span>
                   <h3>Dr. Robson Chamon</h3>
-                  <p>Cardiologista. Médico com pós-graduação em Nutrologia — <strong>NÃO ESPECIALISTA</strong>.</p>
+                  <p>Cardiologista. Médico com pós-graduação em Nutrologia.</p>
                   <small>CRM-ES 11.252 · RQE 9.306 (Cardiologia)</small>
                   <a href="https://www.instagram.com/dr.robsonchamon" target="_blank" rel="noreferrer" onClick={() => trackEvent('social_click', { profile: 'robson' })}>
                     <Instagram size={17} /> @dr.robsonchamon
@@ -377,24 +375,35 @@ function App() {
           </div>
         </section>
 
-        <section className="section followup-section" id="acompanhamento">
-          <div className="container followup-grid">
-            <div className="followup-copy">
-              <span className="eyebrow">Quando a consulta pede continuidade</span>
-              <h2>O cuidado pode continuar entre uma consulta e outra.</h2>
-              <p>
-                Depois da Consulta Integrada, a equipe pode indicar um acompanhamento mais próximo. O formato não é
-                um pacote universal: nasce do que o seu caso precisa e é apresentado somente depois da avaliação.
-              </p>
+        <section className="section hawthorne-section" id="acompanhamento">
+          <div className="container">
+            <div className="hawthorne-section__intro">
+              <div>
+                <span className="eyebrow">Acompanhamento Hawthorne</span>
+                <h2>Entre uma consulta e outra, os dados continuam contando a história.</h2>
+              </div>
+              <div>
+                <p className="hawthorne-section__summary" id="hawthorne-motion-summary">
+                  Quando houver indicação, o Hawthorne organiza registros de alimentação, rotina, evolução e monitoramento
+                  para que paciente e equipe enxerguem o que mudou — e decidam o próximo passo com mais contexto.
+                </p>
+                <p className="hawthorne-section__qualifier">O formato do acompanhamento é definido individualmente após a Consulta Integrada.</p>
+              </div>
+            </div>
+
+            <HawthorneMotionShowcase />
+
+            <div className="hawthorne-benefits" role="list" aria-label="Recursos do acompanhamento Hawthorne">
+              <article className="hawthorne-benefit" role="listitem"><Utensils size={22} /><strong>Registro</strong><span>Alimentação e rotina organizadas no mesmo contexto.</span></article>
+              <article className="hawthorne-benefit" role="listitem"><BarChart3 size={22} /><strong>Evolução</strong><span>Tendências e mudanças visíveis ao longo do tempo.</span></article>
+              <article className="hawthorne-benefit" role="listitem"><ClipboardCheck size={22} /><strong>Plano</strong><span>Orientações estruturadas para apoiar a continuidade.</span></article>
+              <article className="hawthorne-benefit" role="listitem"><Activity size={22} /><strong>Linha Reta/CGM</strong><span>Monitoramento contínuo quando indicado.</span></article>
+            </div>
+
+            <div className="hawthorne-section__cta">
               <button className="button button--light" onClick={() => openLola('followup_section')}>
                 Conversar sobre a jornada <ArrowRight size={18} />
               </button>
-            </div>
-            <div className="followup-features">
-              <article><Clock3 size={22} /><h3>Consultas seriadas</h3><p>Reavaliações para ajustar a estratégia conforme o corpo e a rotina mudam.</p></article>
-              <article><MessageCircle size={22} /><h3>Grupo privado</h3><p>Contato próximo com a equipe em um grupo individual de WhatsApp.</p></article>
-              <article><Smartphone size={22} /><h3>Aplicativo próprio</h3><p>Dados, alimentação e evolução organizados em um só lugar.</p></article>
-              <article><Sparkles size={22} /><h3>Lola no acompanhamento</h3><p>Coleta de dados, registro alimentar, calorias e proteínas com apoio de IA.</p></article>
             </div>
           </div>
         </section>

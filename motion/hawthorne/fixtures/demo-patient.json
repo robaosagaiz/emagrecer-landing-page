@@ -1,0 +1,7 @@
+{
+  "fixture_id": "demo-patient",
+  "visible_name": "Paciente demonstrativo",
+  "synthetic_data_only": true,
+  "reference_date": "2026-07-14",
+  "notice": "Valores plausíveis destinados exclusivamente à demonstração visual; não representam uma pessoa ou desfecho clínico."
+}

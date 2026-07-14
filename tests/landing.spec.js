@@ -106,6 +106,131 @@ test('mobile mantém WhatsApp imediato e Lola acima da dobra sem overflow', asyn
   expect(overflow).toBeLessThanOrEqual(1);
 });
 
+test('showcase Hawthorne carrega mídia sob demanda, controla reprodução/som e mantém CTA da Lola', async ({ page }) => {
+  const mediaRequests = [];
+  page.on('request', (request) => {
+    if (/\/hawthorne\/.*\.(?:webm|mp4)$/.test(new URL(request.url()).pathname)) mediaRequests.push(request.url());
+  });
+  await page.setViewportSize({ width: 1440, height: 950 });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await dismissConsent(page);
+
+  const section = page.locator('#acompanhamento');
+  const player = section.locator('.hawthorne-motion');
+  const video = section.locator('video').first();
+  await expect(section.getByRole('heading', { name: 'Entre uma consulta e outra, os dados continuam contando a história.' })).toBeAttached();
+  await expect(player.locator('source')).toHaveCount(0);
+  expect(mediaRequests).toHaveLength(0);
+
+  await section.scrollIntoViewIfNeeded();
+  await expect(player).toHaveAttribute('data-sources-loaded', 'true');
+  await expect(player.locator('source')).toHaveCount(2);
+  await expect(section.getByText('Monitoramento contínuo quando indicado.')).toBeVisible();
+  await expect(section.getByText('O formato do acompanhamento é definido individualmente após a Consulta Integrada.')).toBeVisible();
+  await expect(video).toHaveAttribute('poster', '/hawthorne/hawthorne-motion-poster.webp');
+  await expect(video).toHaveAttribute('playsinline', '');
+  expect(await video.evaluate((element) => element.muted)).toBe(true);
+
+  const sound = section.getByRole('button', { name: 'Ativar som da apresentação' });
+  await sound.click();
+  await expect(section.getByRole('button', { name: 'Desativar som da apresentação' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await video.evaluate((element) => element.muted)).toBe(false);
+
+  const pause = section.getByRole('button', { name: 'Pausar apresentação do Hawthorne' });
+  await expect(pause).toBeVisible();
+  await pause.click();
+  const play = section.getByRole('button', { name: 'Reproduzir apresentação do Hawthorne' });
+  await expect(play).toHaveAttribute('aria-pressed', 'false');
+  await play.click();
+  await expect(section.getByRole('button', { name: 'Pausar apresentação do Hawthorne' })).toHaveAttribute('aria-pressed', 'true');
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(() => video.evaluate((element) => element.paused)).toBe(true);
+  await section.scrollIntoViewIfNeeded();
+
+  await section.getByRole('button', { name: 'Conversar sobre a jornada' }).click();
+  await expect(page.getByRole('dialog', { name: 'Lola' })).toBeVisible();
+});
+
+test('Save-Data preserva poster sem carregar vídeo automaticamente', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', {
+      configurable: true,
+      value: { saveData: true, addEventListener() {}, removeEventListener() {} },
+    });
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await dismissConsent(page);
+  const section = page.locator('#acompanhamento');
+  await section.scrollIntoViewIfNeeded();
+  const player = section.locator('.hawthorne-motion');
+  await expect(player).toHaveAttribute('data-motion-restricted', 'true');
+  await expect(player.locator('source')).toHaveCount(0);
+  await expect(section.locator('video').first()).toHaveAttribute('poster', '/hawthorne/hawthorne-motion-poster.webp');
+});
+
+test('preferência de movimento reduzido mantém poster sem load/autoplay e permite reprodução manual', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await dismissConsent(page);
+  const section = page.locator('#acompanhamento');
+  await section.scrollIntoViewIfNeeded();
+  const player = section.locator('.hawthorne-motion');
+  await expect(player).toHaveAttribute('data-motion-restricted', 'true');
+  await expect(player.locator('source')).toHaveCount(0);
+  await expect(section.getByText('Reprodução automática desativada pelas preferências do dispositivo.')).toBeVisible();
+
+  await section.getByRole('button', { name: 'Reproduzir apresentação do Hawthorne' }).click();
+  await expect(player.locator('source')).toHaveCount(2);
+  await expect(section.getByRole('button', { name: 'Pausar apresentação do Hawthorne' })).toBeVisible();
+  expect(await section.locator('video').first().evaluate((element) => element.muted)).toBe(true);
+});
+
+test('falha dos vídeos preserva poster, resumo e CTA do Hawthorne', async ({ page }) => {
+  await page.route(/\/hawthorne\/.*\.(?:webm|mp4)$/, (route) => route.abort());
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await dismissConsent(page);
+  const section = page.locator('#acompanhamento');
+  await section.scrollIntoViewIfNeeded();
+  await expect(section.getByRole('status')).toContainText('A apresentação não pôde ser carregada');
+  await expect(section.locator('.hawthorne-motion')).toHaveClass(/hawthorne-motion--error/);
+  const fallbackBackground = await section.locator('.hawthorne-motion__stage').evaluate((element) => getComputedStyle(element).backgroundImage);
+  expect(fallbackBackground).toContain('hawthorne-motion-poster.webp');
+  await expect(section.getByText(/Quando houver indicação, o Hawthorne organiza registros/)).toBeVisible();
+  await section.getByRole('button', { name: 'Conversar sobre a jornada' }).click();
+  await expect(page.getByRole('dialog', { name: 'Lola' })).toBeVisible();
+});
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 800 }]) {
+  test(`Hawthorne permanece legível e sem overflow em ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await dismissConsent(page);
+    const section = page.locator('#acompanhamento');
+    await section.scrollIntoViewIfNeeded();
+    const stage = section.locator('.hawthorne-motion__stage');
+    const box = await stage.boundingBox();
+    expect(Math.abs((box.width / box.height) - (16 / 9))).toBeLessThan(0.04);
+    for (const control of await section.locator('.hawthorne-motion__controls button').all()) {
+      const controlBox = await control.boundingBox();
+      expect(controlBox.width).toBeGreaterThanOrEqual(44);
+      expect(controlBox.height).toBeGreaterThanOrEqual(44);
+    }
+    await expect(section.getByText('Monitoramento contínuo quando indicado.')).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+}
+
+test('ressalva regulatória aparece uma vez, somente no rodapé', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const disclaimer = page.getByText('Cardiologia. Pós-graduação em Nutrologia — NÃO ESPECIALISTA.', { exact: true });
+  await expect(disclaimer).toHaveCount(1);
+  await expect(page.locator('.site-footer').getByText('NÃO ESPECIALISTA')).toHaveCount(1);
+  await expect(page.locator('.team-card--robson')).toContainText('Cardiologista. Médico com pós-graduação em Nutrologia.');
+  await expect(page.locator('.team-card--robson')).not.toContainText('NÃO ESPECIALISTA');
+});
+
 test('WhatsApp direto continua funcional quando API da Lola falha', async ({ page }) => {
   await page.route('**/api/lola/**', (route) => route.abort());
   await page.goto('/', { waitUntil: 'domcontentloaded' });

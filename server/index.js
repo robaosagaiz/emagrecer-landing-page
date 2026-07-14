@@ -113,7 +113,20 @@ export async function buildApp(options = {}) {
   registerPreviewAuditRoute(app, { store, auditToken: config.auditToken, previewMode: config.previewMode });
 
   if (options.serveStatic !== false) {
-    await app.register(fastifyStatic, { root: join(here, '..', 'dist'), wildcard: false });
+    await app.register(fastifyStatic, {
+      root: join(here, '..', 'dist'),
+      wildcard: false,
+      setHeaders(reply, filePath) {
+        const normalizedPath = filePath.replaceAll('\\', '/');
+        if (!normalizedPath.includes('/hawthorne/')) return;
+        reply.header(
+          'cache-control',
+          normalizedPath.endsWith('/asset-manifest.json')
+            ? 'no-cache'
+            : 'public, max-age=3600, stale-while-revalidate=86400',
+        );
+      },
+    });
     app.setNotFoundHandler((request, reply) => {
       if (request.method === 'GET' && !request.url.startsWith('/api/')) return reply.sendFile('index.html');
       return reply.code(404).send({ error: 'not_found' });
