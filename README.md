@@ -1,16 +1,30 @@
-# React + Vite
+# Landing Consulta Integrada Chamon
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Redesign premium da landing `emagrecer.chamon.cloud`, desenvolvido em branch isolada para revisão antes de qualquer publicação.
 
-Currently, two official plugins are available:
+## Rodar localmente
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+```bash
+npm install
+npm run dev
+```
 
-## React Compiler
+Build e regressão de tracking:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+npm run check
+```
 
-## Expanding the ESLint configuration
+A auditoria local das conversas de demonstração fica disponível em:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```text
+http://localhost:5173/?auditoria=1
+```
+
+Ela existe apenas no modo de desenvolvimento. O painel real precisa ler as conversas do backend protegido.
+
+## Integração
+
+Copie `.env.example` para `.env.local` e configure `VITE_CRM_LEAD_ENDPOINT` com o webhook próprio do chat do site. Não apontar o frontend para o webhook da Evolution/WhatsApp.
+
+Detalhes do schema, tracking e critérios de aceite: [`docs/IMPLEMENTATION.md`](docs/IMPLEMENTATION.md).

@@ -1,39 +1,88 @@
 <!doctype html>
 <html lang="pt-BR">
-<head>
-<meta charset="UTF-8" />
-<link rel="icon" type="image/png" href="/flavicon.png" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Emagreça com Saúde - Dr. Robson Chamon</title>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f5f1" />
+    <meta
+      name="description"
+      content="Consulta Integrada Chamon: cardiologia, nutrição e estratégia de emagrecimento conectadas em um cuidado individualizado em Vitória, ES."
+    />
+    <meta property="og:title" content="Consulta Integrada Chamon | Dr. Robson Chamon" />
+    <meta
+      property="og:description"
+      content="Emagrecimento com saúde, método e acompanhamento. Conheça a consulta integrada com Dr. Robson Chamon e Clara Maria Nunes."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:url" content="https://emagrecer.chamon.cloud" />
+    <link rel="canonical" href="https://emagrecer.chamon.cloud" />
+    <link rel="icon" type="image/png" href="/flavicon.png" />
+    <link rel="preload" as="image" href="/team/robson-chamon.jpg" fetchpriority="high" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <title>Consulta Integrada Chamon | Emagrecimento com saúde</title>
 
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-YWRKDJGBGX"></script>
-<script>
-window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', 'G-YWRKDJGBGX');
-</script>
+    <!-- Google Consent Mode v2: o contêiner e as tags são preservados; a escolha do usuário atualiza o consentimento. -->
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('consent', 'default', {
+        ad_storage: 'denied',
+        analytics_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        functionality_storage: 'granted',
+        security_storage: 'granted',
+        wait_for_update: 500
+      });
+      try {
+        var savedConsent = JSON.parse(localStorage.getItem('chamon_consent_v1') || 'null');
+        if (savedConsent && savedConsent.measurement === true) {
+          gtag('consent', 'update', {
+            ad_storage: 'granted',
+            analytics_storage: 'granted',
+            ad_user_data: 'granted',
+            ad_personalization: 'granted'
+          });
+        }
+      } catch (error) {
+        // O site continua funcional mesmo quando o armazenamento local está indisponível.
+      }
+    </script>
 
-<script async src="https://www.googletagmanager.com/gtag/js?id=AW-17473187329"></script>
-<script>
-window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', 'AW-17473187329');
-</script>
+    <!-- Google Analytics + Google Ads: IDs da estrutura atual, mantidos nesta versão. -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-YWRKDJGBGX"></script>
+    <script>
+      gtag('js', new Date());
+      gtag('config', 'G-YWRKDJGBGX');
+      gtag('config', 'AW-17473187329');
+    </script>
 
-<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-NVGHB8ZQ');</script>
-</head>
-
-<body>
-<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NVGHB8ZQ"
-height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-
-<div id="root"></div>
-<script type="module" src="/src/main.jsx"></script>
-</body>
+    <!-- Google Tag Manager: preserva o contêiner que também pode concentrar tags de outras plataformas. -->
+    <script>
+      (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+      new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+      j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+      'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+      })(window,document,'script','dataLayer','GTM-NVGHB8ZQ');
+    </script>
+  </head>
+  <body>
+    <noscript>
+      <iframe
+        src="https://www.googletagmanager.com/ns.html?id=GTM-NVGHB8ZQ"
+        height="0"
+        width="0"
+        style="display:none;visibility:hidden"
+        title="Google Tag Manager"
+      ></iframe>
+    </noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>

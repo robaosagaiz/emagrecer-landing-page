@@ -1,965 +1,489 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, useInView, AnimatePresence } from 'framer-motion';
+import { useEffect, useState } from 'react';
 import {
-  Stethoscope,
-  Apple,
-  Clock,
   Activity,
-  FileText,
-  ChevronDown,
-  ChevronUp,
-  CheckCircle2,
-  Calendar,
-  Microscope,
-  ScanLine,
-  UserCheck,
-  Instagram,
-  MapPin,
-  Phone,
+  Apple,
   ArrowRight,
-  Sparkles,
-  TrendingDown,
+  BarChart3,
+  CalendarCheck,
+  Check,
+  ChevronRight,
+  ClipboardCheck,
+  Clock3,
+  Dna,
   HeartPulse,
-  Award,
-  Shield,
-  Zap,
+  Instagram,
+  LineChart,
+  MapPin,
+  Menu,
+  MessageCircle,
+  Microscope,
+  MoveRight,
+  Quote,
+  ScanLine,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Stethoscope,
+  UserRoundCheck,
+  Utensils,
+  X,
 } from 'lucide-react';
-import BeforeAfterSlider from './components/BeforeAfterSlider';
+import CookieConsent from './components/CookieConsent';
+import LolaAuditDemo from './components/LolaAuditDemo';
+import LolaChat from './components/LolaChat';
+import { trackEvent } from './lib/analytics';
+import { captureAttribution } from './lib/attribution';
+import './App.css';
 
-/* =============================================================================
-  ÁREA DE CONFIGURAÇÃO
-  =============================================================================
-*/
-const CONFIG = {
-  colors: {
-    primary: "#131E35",
-    secondary: "#F14875",
-    accent: "#0074e4",
-    background: "#F8FAFC"
+const NAV_ITEMS = [
+  { href: '#consulta', label: 'A consulta' },
+  { href: '#equipe', label: 'Equipe' },
+  { href: '#acompanhamento', label: 'Acompanhamento' },
+  { href: '#duvidas', label: 'Dúvidas' },
+];
+
+const FAQS = [
+  {
+    question: 'Como funciona a Consulta Integrada Chamon?',
+    answer: 'É uma consulta completa, com cerca de 2 horas, que conecta avaliação médica e nutricional. Antes do encontro, você recebe questionários e orientações sobre exames. No dia, a equipe avalia história clínica, sintomas, alimentação, pressão, exames e composição corporal para construir prescrição médica, quando necessária, e plano alimentar estruturado.',
   },
-  images: {
-    heroBg: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&q=80",
-    drRobson: "https://firebasestorage.googleapis.com/v0/b/smartloss.firebasestorage.app/o/landing%20page%20docs%2FAISelect_20251206_232356_Chrome.jpg?alt=media&token=a161b47a-b73f-42df-8ac1-bc085d0d471e",
-    nutriClara: "https://firebasestorage.googleapis.com/v0/b/smartloss.firebasestorage.app/o/landing%20page%20docs%2Ffoto_Clara.jpg?alt=media&token=bab4bd32-429a-4d23-a5b4-62e4e638746c",
-    logo: "https://firebasestorage.googleapis.com/v0/b/smartloss.firebasestorage.app/o/landing%20page%20docs%2FColor%20logo%20-%20no%20background.png?alt=media&token=5f662965-8a81-4d5f-acc7-2a2ea90da975",
-    techImage: "https://images.unsplash.com/photo-1579684385136-36aa75bd934c?auto=format&fit=crop&q=80",
+  {
+    question: 'A consulta é com o Dr. Robson e a Clara juntos?',
+    answer: 'Sim. O objetivo da consulta integrada é evitar recomendações desconectadas. Medicina e nutrição analisam o mesmo contexto e constroem uma estratégia única com você.',
   },
-  whatsapp: {
-    number: "5527999684359",
-    message: "Olá! Gostaria de saber mais informações sobre o protocolo de emagrecimento."
+  {
+    question: 'Preciso já estar usando medicação para emagrecer?',
+    answer: 'Não. Medicação é apenas uma possibilidade clínica e só entra quando existe indicação. A consulta organiza o diagnóstico, os riscos, a alimentação e a estratégia antes de qualquer decisão individual.',
   },
-  links: {
-    instagramRobson: "https://www.instagram.com/dr.robsonchamon",
-    instagramClara: "https://www.instagram.com/nutriclaramn",
-    maps: "https://maps.app.goo.gl/AsV8GsD31DwLdYk98"
-  }
-};
-/* =============================================================================
-  FIM DA ÁREA DE CONFIGURAÇÃO
-  =============================================================================
-*/
+  {
+    question: 'Já uso uma caneta. Posso fazer acompanhamento?',
+    answer: 'Sim. A consulta pode organizar exames, alimentação, composição corporal, segurança e preservação de massa magra. A Lola não orienta doses ou mudanças de medicamento; essas decisões pertencem à consulta médica.',
+  },
+  {
+    question: 'A consulta é particular? Posso pedir reembolso?',
+    answer: 'O atendimento é particular porque reúne uma consulta médica e nutricional longa e integrada. Dependendo do seu convênio, pode haver solicitação de reembolso, e os exames necessários podem ser feitos pelo plano.',
+  },
+  {
+    question: 'Existe acompanhamento depois da consulta?',
+    answer: 'Sim, quando houver indicação. O acompanhamento pode reunir consultas seriadas, grupo privado de WhatsApp com a equipe, coleta de dados pela Lola, registro de alimentação, calorias e proteínas e um aplicativo com sua evolução. O formato é definido depois da consulta.',
+  },
+  {
+    question: 'Há atendimento à distância?',
+    answer: 'A disponibilidade e a adequação dependem da etapa da jornada e do caso. A Lola identifica sua cidade e a equipe confirma a opção correta sem prometer um formato antes da avaliação.',
+  },
+  {
+    question: 'O que a Lola pode responder?',
+    answer: 'A Lola explica a consulta, o modelo de acompanhamento, valores no momento certo do atendimento e os próximos passos. Ela não diagnostica, não prescreve, não ajusta dose e não substitui atendimento de urgência.',
+  },
+  {
+    question: 'Meus dados ficam protegidos no chat?',
+    answer: 'O chat pede apenas os dados necessários para continuar o atendimento e solicita sua autorização antes do cadastro. O conteúdo clínico da conversa não é enviado a Google, Meta ou outras plataformas de publicidade.',
+  },
+];
 
-// ─── Animation Variants ─────────────────────────────────────────────────────
-
-const easing = [0.22, 1, 0.36, 1];
-
-const fadeInUp = {
-  hidden: { opacity: 0, y: 60 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.65, ease: easing } }
-};
-
-const fadeInLeft = {
-  hidden: { opacity: 0, x: -60 },
-  visible: { opacity: 1, x: 0, transition: { duration: 0.65, ease: easing } }
-};
-
-const fadeInRight = {
-  hidden: { opacity: 0, x: 60 },
-  visible: { opacity: 1, x: 0, transition: { duration: 0.65, ease: easing } }
-};
-
-const scaleIn = {
-  hidden: { opacity: 0, scale: 0.82 },
-  visible: { opacity: 1, scale: 1, transition: { duration: 0.55, ease: easing } }
-};
-
-const stagger = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.13, delayChildren: 0.05 } }
-};
-
-const staggerFast = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.08 } }
-};
-
-// ─── CTA Button ─────────────────────────────────────────────────────────────
-
-const CTAButton = ({ text, subtext, onClick, className = "", size = "default" }) => (
-  <motion.button
-    onClick={onClick}
-    whileHover={{ scale: 1.05 }}
-    whileTap={{ scale: 0.97 }}
-    style={{
-      background: `linear-gradient(135deg, ${CONFIG.colors.secondary}, #d63264, ${CONFIG.colors.secondary})`,
-      backgroundSize: '200% auto',
-    }}
-    className={`group relative flex flex-col items-center justify-center text-white rounded-full shadow-lg overflow-hidden glow-pink transition-all duration-300
-      ${size === 'large' ? 'px-10 py-5' : 'px-8 py-4'} ${className}`}
-  >
-    <span className="absolute inset-0 rounded-full pulse-ring" style={{ color: CONFIG.colors.secondary }} />
-    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -skew-x-12 translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-700 ease-in-out" />
-    <span className={`font-bold tracking-wide flex items-center gap-2 z-10 ${size === 'large' ? 'text-xl' : 'text-lg'}`}>
-      {text}
-      <ArrowRight className="w-5 h-5 group-hover:translate-x-1.5 transition-transform duration-300" />
-    </span>
-    {subtext && (
-      <span className="text-xs text-white/85 font-light z-10 mt-0.5">{subtext}</span>
-    )}
-  </motion.button>
-);
-
-// ─── Accordion ──────────────────────────────────────────────────────────────
-
-const AccordionItem = ({ question, answer, isOpen, onClick }) => (
-  <div className="border-b border-slate-200 last:border-0">
-    <button
-      className="w-full py-5 text-left flex justify-between items-center hover:text-slate-700 transition-colors focus:outline-none"
-      onClick={onClick}
-    >
-      <span className="text-lg font-medium text-slate-800 pr-4">{question}</span>
-      <motion.span
-        animate={{ rotate: isOpen ? 180 : 0 }}
-        transition={{ duration: 0.3 }}
-        className="shrink-0"
-      >
-        <ChevronDown style={{ color: isOpen ? CONFIG.colors.secondary : '#94a3b8' }} />
-      </motion.span>
-    </button>
-    <AnimatePresence initial={false}>
-      {isOpen && (
-        <motion.div
-          key="content"
-          initial={{ height: 0, opacity: 0 }}
-          animate={{ height: 'auto', opacity: 1 }}
-          exit={{ height: 0, opacity: 0 }}
-          transition={{ duration: 0.35, ease: easing }}
-          className="overflow-hidden"
-        >
-          <p className="text-slate-600 leading-relaxed pb-5">{answer}</p>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  </div>
-);
-
-// ─── Section Wrapper ─────────────────────────────────────────────────────────
-
-const Section = ({ children, className = "", id, style }) => (
-  <section id={id} className={`relative overflow-hidden ${className}`} style={style}>
-    {children}
-  </section>
-);
-
-// ─── Main App ────────────────────────────────────────────────────────────────
-
-export default function App() {
-  const [openFaqIndex, setOpenFaqIndex] = useState(null);
-  const [isScrolled, setIsScrolled] = useState(false);
+function App() {
+  const [chatOpen, setChatOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [auditOpen, setAuditOpen] = useState(false);
+  const auditDemoEnabled = import.meta.env.DEV
+    && new URLSearchParams(window.location.search).get('auditoria') === '1';
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 50);
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    captureAttribution();
+    trackEvent('landing_ready', { page_variant: 'redesign_premium_lola' });
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const toggleFaq = (i) => setOpenFaqIndex(openFaqIndex === i ? null : i);
+  function openLola(placement) {
+    trackEvent('cta_click', { placement, destination: 'lola_chat' });
+    setChatOpen(true);
+    setMenuOpen(false);
+  }
 
-  const scrollToSection = (id) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-  };
+  function changeLolaState(nextOpen) {
+    setChatOpen(nextOpen);
+    if (nextOpen) setMenuOpen(false);
+  }
 
-  const openWhatsapp = () => {
-    const msg = encodeURIComponent(CONFIG.whatsapp.message);
-    window.open(`https://wa.me/${CONFIG.whatsapp.number}?text=${msg}`, '_blank');
-  };
-
-  const openLink = (url) => window.open(url, '_blank');
+  function scrollTo(href, placement = 'navigation') {
+    document.querySelector(href)?.scrollIntoView({ behavior: 'smooth' });
+    setMenuOpen(false);
+    trackEvent('navigation_click', { placement, target: href.replace('#', '') });
+  }
 
   return (
-    <div className="font-sans text-slate-800 bg-slate-50 antialiased">
+    <div className="site-shell">
+      <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
 
-      {/* ── HEADER ──────────────────────────────────────────────────────── */}
-      <motion.header
-        className={`fixed w-full z-50 transition-all duration-400 ${
-          isScrolled ? 'bg-white/95 backdrop-blur-md shadow-sm py-2' : 'bg-transparent py-4'
-        }`}
-        initial={{ y: -80, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.6, ease: easing }}
-      >
-        <div className="container mx-auto px-4 md:px-6 flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <img
-              src={CONFIG.images.logo}
-              alt="Logo"
-              className={`w-auto object-contain transition-all duration-300 ${isScrolled ? 'h-10' : 'h-12 md:h-14'}`}
-            />
-            <div>
-              <h1 className={`font-bold text-lg leading-tight transition-colors ${isScrolled ? 'text-slate-900' : 'text-slate-900 md:text-white'}`}>
-                Dr. Robson Chamon
-              </h1>
-              <p className={`text-xs tracking-wider uppercase transition-colors ${isScrolled ? 'text-slate-500' : 'text-slate-600 md:text-slate-200'}`}>
-                &amp; Nutri Clara Maria
-              </p>
-            </div>
-          </div>
+      <header className={`site-header ${scrolled ? 'site-header--scrolled' : ''}`}>
+        <div className="container site-header__inner">
+          <a className="brand" href="#topo" onClick={() => scrollTo('#topo', 'brand')} aria-label="Dr. Chamon — início">
+            <img src="/brand/chamon-logo.png" alt="Dr. Chamon Cardiologia Clínica" />
+          </a>
 
-          <nav className="hidden md:flex gap-8">
-            {['O Método', 'Diferenciais', 'Especialistas', 'FAQ'].map((item) => (
-              <button
-                key={item}
-                onClick={() => scrollToSection(item.toLowerCase().replace(' ', '-'))}
-                className={`text-sm font-medium hover:opacity-80 transition-colors relative group ${isScrolled ? 'text-slate-600' : 'text-white/90'}`}
-              >
-                {item}
-                <span
-                  className="absolute -bottom-0.5 left-0 h-0.5 w-0 group-hover:w-full transition-all duration-300 rounded-full"
-                  style={{ backgroundColor: CONFIG.colors.secondary }}
-                />
-              </button>
+          <nav className="desktop-nav" aria-label="Navegação principal">
+            {NAV_ITEMS.map((item) => (
+              <a key={item.href} href={item.href} onClick={(event) => { event.preventDefault(); scrollTo(item.href); }}>
+                {item.label}
+              </a>
             ))}
           </nav>
 
-          <motion.button
-            onClick={openWhatsapp}
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.97 }}
-            className={`hidden md:block px-6 py-2.5 rounded-full text-sm font-bold transition-all shadow-md hover:shadow-lg ${
-              isScrolled ? 'text-white hover:opacity-90' : 'bg-white text-slate-900 hover:bg-slate-50'
-            }`}
-            style={isScrolled ? { backgroundColor: CONFIG.colors.secondary } : {}}
-          >
-            Agendar Consulta
-          </motion.button>
-        </div>
-      </motion.header>
+          <button className="button button--primary header-cta" onClick={() => openLola('header')}>
+            Conversar com a Lola <ArrowRight size={17} />
+          </button>
 
-      {/* ── HERO ────────────────────────────────────────────────────────── */}
-      <Section className="min-h-screen flex items-center pt-20 pb-10">
-        <div className="absolute inset-0 z-0">
-          <img
-            src={CONFIG.images.heroBg}
-            alt="Consultório médico moderno"
-            className="w-full h-full object-cover object-center"
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              background: `linear-gradient(105deg, ${CONFIG.colors.primary}F5 0%, ${CONFIG.colors.primary}CC 45%, ${CONFIG.colors.primary}66 75%, transparent 100%)`
-            }}
-          />
+          <button className="menu-button" onClick={() => setMenuOpen((current) => !current)} aria-expanded={menuOpen} aria-label="Abrir menu">
+            {menuOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
         </div>
 
-        <div className="absolute top-1/4 right-1/4 w-72 h-72 rounded-full blur-3xl opacity-20 float-slow pointer-events-none"
-          style={{ backgroundColor: CONFIG.colors.secondary }} />
-        <div className="absolute bottom-1/3 right-1/3 w-48 h-48 rounded-full blur-2xl opacity-15 float-medium pointer-events-none"
-          style={{ backgroundColor: CONFIG.colors.accent }} />
-
-        <div className="container mx-auto px-4 md:px-6 relative z-10">
-          <motion.div
-            variants={stagger}
-            initial="hidden"
-            animate="visible"
-            className="max-w-3xl text-white space-y-7"
-          >
-            <motion.div variants={fadeInUp}>
-              <div
-                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border text-xs font-semibold tracking-widest uppercase"
-                style={{
-                  color: CONFIG.colors.secondary,
-                  borderColor: `${CONFIG.colors.secondary}50`,
-                  backgroundColor: `${CONFIG.colors.secondary}20`
-                }}
-              >
-                <span
-                  className="w-2 h-2 rounded-full animate-pulse"
-                  style={{ backgroundColor: CONFIG.colors.secondary }}
-                />
-                Protocolo Exclusivo de Emagrecimento
-              </div>
-            </motion.div>
-
-            <motion.h1
-              variants={fadeInUp}
-              className="text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.08] tracking-tight"
-            >
-              Não é apenas{' '}
-              <span className="block">perder peso.</span>
-              <span
-                className="block shimmer-text"
-                style={{
-                  backgroundImage: `linear-gradient(90deg, ${CONFIG.colors.secondary}, #ffffff, ${CONFIG.colors.secondary})`,
-                  WebkitBackgroundClip: 'text',
-                  backgroundClip: 'text',
-                  color: 'transparent',
-                  backgroundSize: '200% auto',
-                  animation: 'shimmer 4s linear infinite',
-                }}
-              >
-                É projetar sua longevidade.
-              </span>
-            </motion.h1>
-
-            <motion.p variants={fadeInUp} className="text-xl text-slate-200 leading-relaxed font-light max-w-xl">
-              Cardiologia, Nutrologia e Nutrição unidas em uma avaliação de 90 minutos.
-              Um olhar clínico, metabólico e comportamental para transformar sua saúde de forma definitiva.
-            </motion.p>
-
-            <motion.div variants={fadeInUp} className="pt-2">
-              <CTAButton
-                text="Quero agendar minha avaliação"
-                subtext="Vagas limitadas para este mês"
-                onClick={openWhatsapp}
-                size="large"
-              />
-            </motion.div>
-
-            <motion.div
-              variants={staggerFast}
-              className="pt-6 flex flex-wrap items-center gap-x-7 gap-y-3 text-sm text-slate-300"
-            >
-              {['Análise 360º', 'Ultrassom BodyMetryx', 'Exames Laboratoriais'].map((item, idx) => (
-                <motion.div key={idx} variants={fadeInUp} className="flex items-center gap-2">
-                  <CheckCircle2 style={{ color: CONFIG.colors.secondary }} size={18} />
-                  <span>{item}</span>
-                </motion.div>
-              ))}
-            </motion.div>
-          </motion.div>
-        </div>
-
-        <div className="absolute bottom-0 left-0 right-0 h-16 z-10 pointer-events-none"
-          style={{ background: `linear-gradient(to bottom, transparent, ${CONFIG.colors.background})` }} />
-      </Section>
-
-      {/* ── STATS BAR ────────────────────────────────────────────────────── */}
-      <Section className="bg-white py-8 border-b border-slate-100">
-        <div className="container mx-auto px-4 md:px-6">
-          <motion.div
-            variants={stagger}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-60px" }}
-            className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center"
-          >
-            {[
-              { icon: HeartPulse, num: "90min", label: "Consulta Dedicada" },
-              { icon: Award, num: "2 Especialistas", label: "Simultâneos" },
-              { icon: Shield, num: "100%", label: "Avaliação Personalizada" },
-              { icon: TrendingDown, num: "Definitivo", label: "Protocolo Integrado" },
-            ].map((s, i) => (
-              <motion.div key={i} variants={scaleIn} className="flex flex-col items-center gap-2">
-                <div
-                  className="w-12 h-12 rounded-2xl flex items-center justify-center mb-1"
-                  style={{ backgroundColor: `${CONFIG.colors.secondary}18`, color: CONFIG.colors.secondary }}
-                >
-                  <s.icon size={22} />
-                </div>
-                <span className="text-2xl font-extrabold" style={{ color: CONFIG.colors.primary }}>{s.num}</span>
-                <span className="text-sm text-slate-500 font-medium">{s.label}</span>
-              </motion.div>
+        {menuOpen && (
+          <nav className="mobile-nav" aria-label="Navegação mobile">
+            {NAV_ITEMS.map((item) => (
+              <a key={item.href} href={item.href} onClick={(event) => { event.preventDefault(); scrollTo(item.href, 'mobile_navigation'); }}>
+                {item.label}<ChevronRight size={17} />
+              </a>
             ))}
-          </motion.div>
-        </div>
-      </Section>
+            <button className="button button--primary button--full" onClick={() => openLola('mobile_menu')}>
+              Conversar com a Lola
+            </button>
+          </nav>
+        )}
+      </header>
 
-      {/* ── PROBLEMA vs SOLUÇÃO ─────────────────────────────────────────── */}
-      <Section className="py-24 bg-white">
-        <div className="container mx-auto px-4 md:px-6">
-          <motion.div
-            variants={fadeInUp}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-80px" }}
-            className="max-w-3xl mx-auto text-center mb-16"
-          >
-            <h2 className="text-4xl font-bold text-slate-900 mb-4">Por que dietas genéricas falham?</h2>
-            <p className="text-slate-500 text-lg leading-relaxed">
-              O tratamento da obesidade exige mais do que força de vontade. Exige o entendimento da sua biologia,
-              do seu metabolismo e do seu comportamento. Sem investigar a raiz, o efeito sanfona é inevitável.
-            </p>
-          </motion.div>
-
-          <motion.div
-            variants={stagger}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-80px" }}
-            className="grid md:grid-cols-3 gap-8"
-          >
-            <motion.div
-              variants={fadeInUp}
-              whileHover={{ y: -8, transition: { duration: 0.3 } }}
-              className="bg-slate-50 p-8 rounded-2xl border border-slate-100 hover:shadow-xl hover:border-slate-200 transition-shadow"
-            >
-              <div
-                className="w-14 h-14 rounded-2xl flex items-center justify-center mb-6"
-                style={{ backgroundColor: `${CONFIG.colors.primary}15`, color: CONFIG.colors.primary }}
-              >
-                <Activity size={26} />
-              </div>
-              <h3 className="text-xl font-bold mb-3">Visão Médica</h3>
-              <p className="text-slate-600 leading-relaxed">
-                Dr. Robson investiga questões hormonais, metabólicas e cardiovasculares que podem estar "travando" seu emagrecimento.
+      <main id="conteudo">
+        <section className="hero" id="topo">
+          <div className="hero__texture" aria-hidden="true" />
+          <div className="container hero__grid">
+            <div className="hero__copy reveal">
+              <span className="eyebrow"><Sparkles size={14} /> Consulta Integrada Chamon</span>
+              <h1>Emagrecer não deveria custar a sua saúde.</h1>
+              <p className="hero__lead">
+                Cardiologia e nutrição conectadas para entender o que está por trás do peso
+                e construir uma estratégia que faça sentido para o seu corpo, sua rotina e o seu futuro.
               </p>
-            </motion.div>
-
-            <motion.div
-              variants={fadeInUp}
-              whileHover={{ y: -8, transition: { duration: 0.3 } }}
-              className="bg-slate-50 p-8 rounded-2xl border border-slate-100 hover:shadow-xl hover:border-slate-200 transition-shadow"
-            >
-              <div
-                className="w-14 h-14 rounded-2xl flex items-center justify-center mb-6"
-                style={{ backgroundColor: `${CONFIG.colors.secondary}15`, color: CONFIG.colors.secondary }}
-              >
-                <Apple size={26} />
+              <div className="hero__actions">
+                <button className="button button--primary button--large" onClick={() => openLola('hero_primary')}>
+                  Conversar com a Lola <ArrowRight size={19} />
+                </button>
+                <button className="button button--text" onClick={() => scrollTo('#consulta', 'hero_secondary')}>
+                  Conhecer a consulta <MoveRight size={18} />
+                </button>
               </div>
-              <h3 className="text-xl font-bold mb-3">Estratégia Nutricional</h3>
-              <p className="text-slate-600 leading-relaxed">
-                Nutri Clara Maria traduz a ciência em pratos reais, adaptando a dieta à sua rotina, preferências e perfil comportamental.
-              </p>
-            </motion.div>
-
-            <motion.div
-              variants={scaleIn}
-              whileHover={{ y: -8, transition: { duration: 0.3 } }}
-              className="text-white p-8 rounded-2xl shadow-2xl md:-translate-y-4 relative overflow-hidden"
-              style={{ backgroundColor: CONFIG.colors.primary }}
-            >
-              <div
-                className="absolute top-0 right-0 w-48 h-48 rounded-full blur-3xl -mr-24 -mt-24 opacity-40"
-                style={{ backgroundColor: CONFIG.colors.secondary }}
-              />
-              <div className="absolute bottom-0 left-0 w-32 h-32 rounded-full blur-2xl -ml-16 -mb-16 opacity-20"
-                style={{ backgroundColor: CONFIG.colors.accent }} />
-              <div className="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center mb-6 relative z-10">
-                <UserCheck size={26} style={{ color: CONFIG.colors.secondary }} />
-              </div>
-              <h3 className="text-xl font-bold mb-3 relative z-10">A Integração</h3>
-              <p className="text-slate-300 leading-relaxed relative z-10">
-                Você não é fatiado em pedaços. Nossa consulta é conjunta. Analisamos, discutimos e planejamos{' '}
-                <strong style={{ color: CONFIG.colors.secondary }}>juntos</strong> com você.
-              </p>
-            </motion.div>
-          </motion.div>
-        </div>
-      </Section>
-
-      {/* ── JORNADA / TIMELINE ──────────────────────────────────────────── */}
-      <Section id="o-metodo" className="py-24 bg-slate-50">
-        <div className="absolute top-0 left-0 right-0 h-16 bg-white"
-          style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 0 0)' }} />
-
-        <div className="container mx-auto px-4 md:px-6 relative z-10">
-          <motion.div
-            variants={fadeInUp}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-80px" }}
-            className="text-center mb-16"
-          >
-            <div
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase mb-4"
-              style={{ backgroundColor: `${CONFIG.colors.secondary}18`, color: CONFIG.colors.secondary }}
-            >
-              <Sparkles size={14} /> Passo a Passo
-            </div>
-            <h2 className="text-4xl md:text-5xl font-bold text-slate-900">Como funciona nossa Jornada</h2>
-            <p className="text-slate-500 mt-4 text-lg">Um processo desenhado para não deixar pontas soltas.</p>
-          </motion.div>
-
-          <div className="relative">
-            <div className="hidden md:block absolute top-8 left-[12.5%] right-[12.5%] h-0.5 z-0 overflow-hidden rounded-full"
-              style={{ backgroundColor: `${CONFIG.colors.primary}15` }}>
-              <motion.div
-                className="absolute inset-y-0 left-0 rounded-full"
-                style={{ backgroundColor: CONFIG.colors.secondary }}
-                initial={{ width: '0%' }}
-                whileInView={{ width: '100%' }}
-                viewport={{ once: true }}
-                transition={{ duration: 1.4, ease: easing, delay: 0.3 }}
-              />
+              <ul className="hero__trust" aria-label="Diferenciais da consulta">
+                <li><Check size={15} /> Cerca de 2 horas</li>
+                <li><Check size={15} /> Médico + nutricionista</li>
+                <li><Check size={15} /> Plano construído no mesmo dia</li>
+              </ul>
             </div>
 
-            <motion.div
-              variants={stagger}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: "-60px" }}
-              className="grid md:grid-cols-4 gap-6 relative z-10"
-            >
-              {[
-                { icon: FileText, title: "Pré-Consulta", desc: "Dr. Robson solicita exames laboratoriais. Você recebe questionários sobre comportamento e saúde.", color: CONFIG.colors.primary },
-                { icon: ScanLine, title: "Tecnologia", desc: "No consultório, realizamos Bioimpedância e Ultrassom Biometryx para mapear sua composição.", color: CONFIG.colors.primary },
-                { icon: Clock, title: "A Consulta (90min)", desc: "Análise de exames, exame clínico e discussão conjunta. Tempo de qualidade para ouvir você.", color: CONFIG.colors.secondary },
-                { icon: Activity, title: "O Plano", desc: "Protocolo personalizado, medicamentoso (se necessário) e nutricional, focado em adesão.", color: CONFIG.colors.primary },
-              ].map((step, idx) => (
-                <motion.div
-                  key={idx}
-                  variants={fadeInUp}
-                  whileHover={{ y: -10, transition: { duration: 0.3 } }}
-                  className="bg-white rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg transition-shadow relative pt-10 pb-6 px-6 text-center"
-                >
-                  <div
-                    className="absolute -top-5 left-1/2 -translate-x-1/2 w-10 h-10 rounded-full flex items-center justify-center font-extrabold text-white text-sm shadow-lg border-4 border-slate-50"
-                    style={{ backgroundColor: step.color }}
-                  >
-                    {idx + 1}
-                  </div>
-                  <div
-                    className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4"
-                    style={{ backgroundColor: `${step.color}15`, color: step.color }}
-                  >
-                    <step.icon size={26} />
-                  </div>
-                  <h3 className="font-bold text-lg mb-2 text-slate-900">{step.title}</h3>
-                  <p className="text-sm text-slate-500 leading-relaxed">{step.desc}</p>
-                </motion.div>
-              ))}
-            </motion.div>
-          </div>
-
-          <motion.div
-            variants={fadeInUp}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            className="mt-14 text-center"
-          >
-            <CTAButton text="Quero começar minha jornada" onClick={openWhatsapp} />
-          </motion.div>
-        </div>
-      </Section>
-
-      {/* ── TECHNOLOGY ──────────────────────────────────────────────────── */}
-      <Section id="diferenciais" className="py-24 text-white" style={{ backgroundColor: CONFIG.colors.primary }}>
-        <div className="absolute top-0 left-0 right-0 h-16 bg-slate-50"
-          style={{ clipPath: 'polygon(0 0, 100% 0, 100% 0, 0 100%)' }} />
-
-        <div
-          className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full blur-[120px] opacity-20 pointer-events-none"
-          style={{ backgroundColor: CONFIG.colors.secondary }}
-        />
-        <div
-          className="absolute bottom-0 left-0 w-[300px] h-[300px] rounded-full blur-[80px] opacity-15 pointer-events-none"
-          style={{ backgroundColor: CONFIG.colors.accent }}
-        />
-
-        <div className="container mx-auto px-4 md:px-6 relative z-10">
-          <motion.div
-            variants={fadeInUp}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-80px" }}
-            className="max-w-4xl mx-auto text-center mb-14"
-          >
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase mb-4"
-              style={{ backgroundColor: `${CONFIG.colors.secondary}25`, color: CONFIG.colors.secondary }}>
-              <Zap size={14} /> Tecnologia Avançada
+            <div className="hero__portrait reveal reveal--delay">
+              <div className="hero__image-wrap">
+                <img src="/team/robson-chamon.jpg" alt="Dr. Robson Chamon no consultório" width="1404" height="1452" />
+                <div className="hero__credential">
+                  <span>Dr. Robson Chamon</span>
+                  <strong>Cardiologista</strong>
+                  <small>CRM-ES 11.252 · RQE 9.306</small>
+                </div>
+              </div>
+              <div className="hero__accent-card">
+                <HeartPulse size={23} />
+                <div><strong>Saúde agora e no futuro.</strong><span>O peso é uma parte da história, não o diagnóstico inteiro.</span></div>
+              </div>
             </div>
-            <h2 className="text-4xl md:text-5xl font-bold mb-6">
-              Não adivinhamos.<br />
-              <span style={{ color: CONFIG.colors.secondary }}>Nós medimos.</span>
-            </h2>
-            <p className="text-slate-300 text-lg leading-relaxed max-w-2xl mx-auto">
-              O peso na balança é apenas um número. Para tratar obesidade com seriedade, precisamos ver o que acontece por dentro. Utilizamos tecnologia de ponta na própria consulta.
-            </p>
-          </motion.div>
-
-          <motion.div
-            variants={stagger}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-60px" }}
-            className="grid md:grid-cols-2 gap-6 max-w-5xl mx-auto"
-          >
-            {[
-              {
-                icon: ScanLine,
-                title: "Ultrassom BodyMetryx",
-                desc: "Tecnologia de ultrassom que \"escaneia\" sua composição corporal, permitindo visualizar a espessura da gordura e do músculo. Capaz de identificar e acompanhar evolução do Lipedema, bem como qualidade do músculo."
-              },
-              {
-                icon: Activity,
-                title: "Bioimpedância",
-                desc: "Análise rápida que quantifica percentual de gordura, massa muscular, água corporal, massa óssea e taxa metabólica basal."
-              }
-            ].map((tech, idx) => (
-              <motion.div
-                key={idx}
-                variants={fadeInUp}
-                whileHover={{ y: -6, transition: { duration: 0.3 } }}
-                className="bg-white/5 p-8 rounded-2xl border border-white/10 hover:border-white/25 hover:bg-white/8 transition-all"
-              >
-                <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 sm:text-left text-center">
-                  <div
-                    className="w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 bg-white/10"
-                    style={{ boxShadow: `0 0 20px ${CONFIG.colors.secondary}30` }}
-                  >
-                    <tech.icon size={32} style={{ color: CONFIG.colors.secondary }} />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold text-white mb-2">{tech.title}</h3>
-                    <p className="text-slate-400 text-sm leading-relaxed">{tech.desc}</p>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </Section>
-
-      {/* ── BEFORE / AFTER CARD STACK ───────────────────────────────────── */}
-      <Section className="py-24 bg-white" style={{ overflow: 'visible' }}>
-        <div className="absolute top-0 left-0 right-0 h-16"
-          style={{ backgroundColor: CONFIG.colors.primary, clipPath: 'polygon(0 0, 100% 0, 100% 100%, 0 0)' }} />
-
-        <div className="container mx-auto px-4 md:px-6 relative z-10">
-          <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
-
-            {/* Left — text */}
-            <motion.div
-              variants={fadeInLeft}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: "-80px" }}
-              className="lg:w-1/2 text-center lg:text-left"
-            >
-              <div
-                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase mb-5"
-                style={{ backgroundColor: `${CONFIG.colors.secondary}18`, color: CONFIG.colors.secondary }}
-              >
-                <TrendingDown size={14} /> Resultados Reais
-              </div>
-              <h2 className="text-4xl md:text-5xl font-bold text-slate-900 mb-5 leading-tight">
-                A transformação é{' '}
-                <span style={{ color: CONFIG.colors.secondary }}>visível e mensurável</span>
-              </h2>
-              <p className="text-slate-500 text-lg leading-relaxed mb-8">
-                Cada paciente tem uma história única. Nosso protocolo mede, acompanha e documenta cada etapa da sua evolução com tecnologia de ponta.
-              </p>
-
-              <motion.div
-                variants={stagger}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                className="space-y-3 mb-10"
-              >
-                {[
-                  { label: "Composição corporal monitorada", sub: "Ultrassom + Bioimpedância" },
-                  { label: "Evolução documentada em cada consulta", sub: "Relatórios detalhados" },
-                  { label: "Resultados sustentáveis e sem efeito sanfona", sub: "Protocolo integrado" },
-                ].map((item, i) => (
-                  <motion.div key={i} variants={fadeInUp} className="flex items-start gap-3">
-                    <CheckCircle2 size={20} className="mt-0.5 shrink-0" style={{ color: CONFIG.colors.secondary }} />
-                    <div>
-                      <p className="font-semibold text-slate-800 text-sm">{item.label}</p>
-                      <p className="text-xs text-slate-500">{item.sub}</p>
-                    </div>
-                  </motion.div>
-                ))}
-              </motion.div>
-
-              <CTAButton onClick={openWhatsapp} text="Quero minha transformação" />
-            </motion.div>
-
-            {/* Right — card stack */}
-            <motion.div
-              variants={fadeInRight}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: "-60px" }}
-              className="lg:w-1/2 flex justify-center"
-            >
-              <BeforeAfterSlider />
-            </motion.div>
-
           </div>
-        </div>
-      </Section>
-
-      {/* ── SPECIALISTS ─────────────────────────────────────────────────── */}
-      <Section id="especialistas" className="py-24 bg-slate-50">
-        <div className="absolute top-0 left-0 right-0 h-16 bg-white"
-          style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 0 100%)' }} />
-
-        <div className="container mx-auto px-4 md:px-6 relative z-10">
-          <motion.div
-            variants={fadeInUp}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-80px" }}
-            className="text-center mb-16"
-          >
-            <h2 className="text-4xl md:text-5xl font-bold text-slate-900">Quem cuidará de você</h2>
-            <p className="text-slate-500 mt-3 text-lg">Uma dupla que une rigor científico e cuidado humano.</p>
-          </motion.div>
-
-          <div className="grid md:grid-cols-2 gap-12 max-w-5xl mx-auto">
-            <motion.div
-              variants={fadeInLeft}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: "-80px" }}
-              className="flex flex-col items-center text-center md:items-start md:text-left bg-white rounded-3xl p-8 shadow-sm border border-slate-100 hover:shadow-xl transition-shadow"
-            >
-              <div
-                onClick={() => openLink(CONFIG.links.instagramRobson)}
-                className="w-48 h-48 rounded-full overflow-hidden mb-6 shadow-xl relative group cursor-pointer"
-                style={{ border: `4px solid ${CONFIG.colors.primary}` }}
-              >
-                <img src={CONFIG.images.drRobson} alt="Dr. Robson Chamon" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                  <Instagram className="text-white" size={32} />
-                </div>
-              </div>
-              <h3 className="text-2xl font-bold text-slate-900">Dr. Robson Chamon</h3>
-              <span className="font-semibold mb-4 text-sm" style={{ color: CONFIG.colors.secondary }}>
-                Cardiologista &amp; Pós-graduado em Nutrologia
-              </span>
-              <p className="text-slate-600 leading-relaxed">
-                Com um olhar clínico apurado para a saúde cardiovascular e metabólica, o Dr. Robson garante a segurança do seu processo de emagrecimento.
-              </p>
-            </motion.div>
-
-            <motion.div
-              variants={fadeInRight}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: "-80px" }}
-              className="flex flex-col items-center text-center md:items-start md:text-left bg-white rounded-3xl p-8 shadow-sm border border-slate-100 hover:shadow-xl transition-shadow"
-            >
-              <div
-                onClick={() => openLink(CONFIG.links.instagramClara)}
-                className="w-48 h-48 rounded-full overflow-hidden mb-6 shadow-xl relative group cursor-pointer"
-                style={{ border: `4px solid ${CONFIG.colors.secondary}` }}
-              >
-                <img src={CONFIG.images.nutriClara} alt="Dra. Clara Maria" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                  <Instagram className="text-white" size={32} />
-                </div>
-              </div>
-              <h3 className="text-2xl font-bold text-slate-900">Clara Maria</h3>
-              <span className="font-semibold mb-4 text-sm" style={{ color: CONFIG.colors.secondary }}>
-                Nutricionista Especialista em Emagrecimento
-              </span>
-              <p className="text-slate-600 leading-relaxed">
-                Especialista em traduzir necessidades metabólicas em comida de verdade. Clara foca em emagrecimento saudável e sustentável.
-              </p>
-            </motion.div>
+          <div className="container hero__confidence">
+            <span>Avaliação integrada</span><i />
+            <span>Composição corporal</span><i />
+            <span>Prescrição médica</span><i />
+            <span>Plano alimentar</span>
           </div>
-        </div>
-      </Section>
+        </section>
 
-      {/* ── IDENTIFICAÇÃO ───────────────────────────────────────────────── */}
-      <Section className="py-24 bg-white">
-        <div className="container mx-auto px-4 md:px-6">
-          <div className="grid md:grid-cols-2 gap-12 items-start">
-            <motion.div
-              variants={fadeInLeft}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: "-80px" }}
-            >
-              <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-8 leading-tight">
-                Este protocolo é para você que…
-              </h2>
-              <motion.ul variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true }} className="space-y-4">
-                {[
-                  "Já tentou diversas dietas e volta a ganhar peso (efeito sanfona).",
-                  "Sente cansaço excessivo, indisposição ou alterações de humor.",
-                  "Busca um emagrecimento seguro, acompanhado por médicos.",
-                  "Precisa controlar colesterol, glicose ou pressão alta.",
-                  "Quer envelhecer com autonomia e vitalidade."
-                ].map((item, i) => (
-                  <motion.li key={i} variants={fadeInUp} className="flex items-start gap-3 group">
-                    <div
-                      className="shrink-0 mt-0.5 w-6 h-6 rounded-full flex items-center justify-center transition-transform group-hover:scale-110"
-                      style={{ backgroundColor: `${CONFIG.colors.secondary}20` }}
-                    >
-                      <CheckCircle2 style={{ color: CONFIG.colors.secondary }} size={16} />
-                    </div>
-                    <span className="text-slate-700 text-lg leading-snug">{item}</span>
-                  </motion.li>
-                ))}
-              </motion.ul>
-              <motion.div variants={fadeInUp} initial="hidden" whileInView="visible" viewport={{ once: true }} className="mt-10">
-                <CTAButton onClick={openWhatsapp} text="Sim, eu me identifico" />
-              </motion.div>
-            </motion.div>
-
-            <motion.div
-              variants={fadeInRight}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: "-80px" }}
-              className="bg-slate-50 rounded-3xl p-8 border-t-4 shadow-sm"
-              style={{ borderColor: CONFIG.colors.secondary }}
-            >
-              <h3 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
-                <span
-                  className="w-8 h-8 rounded-lg flex items-center justify-center"
-                  style={{ backgroundColor: `${CONFIG.colors.secondary}20`, color: CONFIG.colors.secondary }}
-                >
-                  <FileText size={16} />
-                </span>
-                O que inclui o Tratamento:
-              </h3>
-              <div className="space-y-5 divide-y divide-slate-200">
-                {[
-                  { title: "Análise Prévia", desc: "Solicitação e leitura de exames laboratoriais + Questionários de personalidade." },
-                  { title: "Consulta Presencial (90min)", desc: "Com Dr. Robson e Clara Maria simultaneamente." },
-                  { title: "Tecnologia Incluída", desc: "Bioimpedância e Ultrassom Biometryx inclusos na consulta." },
-                  { title: "Plano de Ação Completo", desc: "Planejamento alimentar, prescrições e metas definidas." },
-                ].map((item, i) => (
-                  <div key={i} className="pt-5 first:pt-0">
-                    <div className="flex items-start gap-3">
-                      <span
-                        className="w-2 h-2 rounded-full mt-2 shrink-0"
-                        style={{ backgroundColor: CONFIG.colors.secondary }}
-                      />
-                      <div>
-                        <span className="font-bold block text-slate-800">{item.title}</span>
-                        <span className="text-sm text-slate-500 leading-relaxed">{item.desc}</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+        <section className="section section--warm problem-section">
+          <div className="container">
+            <div className="section-heading section-heading--split">
+              <div>
+                <span className="eyebrow">O ponto de virada</span>
+                <h2>Talvez você não precise de mais uma dieta.<br />Precisa que alguém conecte os pontos.</h2>
               </div>
-            </motion.div>
+              <p>
+                Peso, sono, pressão, exames, fome, massa muscular e rotina não acontecem em gavetas separadas.
+                Um tratamento sério começa quando a equipe olha para tudo isso junto.
+              </p>
+            </div>
+
+            <div className="editorial-grid">
+              <article className="editorial-card">
+                <span>01</span><Activity size={24} />
+                <h3>Quando o corpo parece travado</h3>
+                <p>A investigação vai além da força de vontade e procura fatores clínicos, metabólicos e comportamentais.</p>
+              </article>
+              <article className="editorial-card editorial-card--dark">
+                <span>02</span><Dna size={24} />
+                <h3>Quando uma solução isolada não basta</h3>
+                <p>Medicamento, alimentação e treino precisam conversar entre si — e mudar conforme os seus dados mudam.</p>
+              </article>
+              <article className="editorial-card">
+                <span>03</span><HeartPulse size={24} />
+                <h3>Quando emagrecer também é prevenção</h3>
+                <p>Risco cardiovascular, disposição e longevidade entram na estratégia desde o início, não como nota de rodapé.</p>
+              </article>
+            </div>
           </div>
-        </div>
-      </Section>
+        </section>
 
-      {/* ── FAQ ─────────────────────────────────────────────────────────── */}
-      <Section id="faq" className="py-24 bg-slate-50">
-        <div className="container mx-auto px-4 md:px-6 max-w-3xl">
-          <motion.h2
-            variants={fadeInUp}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-80px" }}
-            className="text-4xl font-bold text-center text-slate-900 mb-12"
-          >
-            Perguntas Frequentes
-          </motion.h2>
+        <section className="section consultation-section" id="consulta">
+          <div className="container consultation-grid">
+            <div className="consultation-copy">
+              <span className="eyebrow">Consulta Integrada Chamon</span>
+              <h2>Duas horas para ouvir, medir, conectar e decidir.</h2>
+              <p>
+                Você chega à consulta com a equipe já preparada. Dr. Robson e Clara analisam o mesmo caso,
+                na mesma mesa, e constroem um plano inicial completo — sem empurrar decisões para uma sequência
+                de consultas desconectadas.
+              </p>
+              <blockquote>
+                <Quote size={22} />
+                <p>“Não adianta entregar um tratamento que reduz a chance de morrer daqui a 30 anos se a pessoa se sente mal hoje.”</p>
+                <cite>Dr. Robson Chamon</cite>
+              </blockquote>
+              <button className="button button--primary" onClick={() => openLola('consultation_section')}>
+                Entender se faz sentido para mim <ArrowRight size={18} />
+              </button>
+            </div>
 
-          <motion.div
-            variants={stagger}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-60px" }}
-            className="bg-white rounded-3xl shadow-sm border border-slate-100 p-8 space-y-2"
-          >
-            {[
-              { q: "Aceitam convênio médico?", a: "O atendimento é particular para garantir a duração de 90 minutos. Emitimos nota fiscal para reembolso." },
-              { q: "Preciso levar exames?", a: "Sim. O Dr. Robson solicitará exames iniciais antes da consulta." },
-              { q: "Onde é o consultório?", a: "Entre em contato pelo WhatsApp para receber a localização exata." }
-            ].map((faq, i) => (
-              <motion.div key={i} variants={fadeInUp}>
-                <AccordionItem
-                  question={faq.q}
-                  answer={faq.a}
-                  isOpen={openFaqIndex === i}
-                  onClick={() => toggleFaq(i)}
-                />
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </Section>
+            <ol className="consultation-steps">
+              <li>
+                <span><ClipboardCheck size={21} /></span>
+                <div><small>Antes da consulta</small><h3>Contexto antes de chegar</h3><p>Questionários e orientação sobre exames para aproveitar melhor o encontro.</p></div>
+              </li>
+              <li>
+                <span><Stethoscope size={21} /></span>
+                <div><small>No consultório</small><h3>História clínica conectada</h3><p>Sintomas, exames, pressão, alimentação, rotina, objetivos e risco cardiovascular.</p></div>
+              </li>
+              <li>
+                <span><ScanLine size={21} /></span>
+                <div><small>Medir para decidir</small><h3>Composição corporal</h3><p>Bioimpedância, medidas e ultrassom BodyMetryx quando indicado.</p></div>
+              </li>
+              <li>
+                <span><CalendarCheck size={21} /></span>
+                <div><small>Saída da consulta</small><h3>Plano inicial estruturado</h3><p>Prescrição médica individual e plano alimentar, com próximos passos claros.</p></div>
+              </li>
+            </ol>
+          </div>
+        </section>
 
-      {/* ── CTA / CONTATO ───────────────────────────────────────────────── */}
-      <Section id="contato" className="py-28 text-white" style={{ backgroundColor: CONFIG.colors.primary }}>
-        <div className="absolute top-0 left-0 right-0 h-16 bg-slate-50"
-          style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 0 0)' }} />
-
-        <div className="absolute bottom-0 left-0 w-96 h-96 rounded-full blur-[120px] opacity-20 pointer-events-none"
-          style={{ backgroundColor: CONFIG.colors.secondary, transform: 'translate(-40%, 40%)' }} />
-        <div className="absolute top-0 right-0 w-80 h-80 rounded-full blur-[100px] opacity-15 pointer-events-none"
-          style={{ backgroundColor: CONFIG.colors.accent, transform: 'translate(30%, -30%)' }} />
-
-        <div className="container mx-auto px-4 md:px-6 text-center relative z-10">
-          <motion.div
-            variants={stagger}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-80px" }}
-          >
-            <motion.div variants={fadeInUp}>
-              <div
-                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase mb-6"
-                style={{ backgroundColor: `${CONFIG.colors.secondary}25`, color: CONFIG.colors.secondary }}
-              >
-                <HeartPulse size={14} /> Comece Hoje
+        <section className="section section--navy measurement-section">
+          <div className="container measurement-grid">
+            <div className="measurement-visual" aria-hidden="true">
+              <div className="measurement-orbit measurement-orbit--one" />
+              <div className="measurement-orbit measurement-orbit--two" />
+              <div className="measurement-core"><LineChart size={46} /><span>Dados que<br />orientam decisões</span></div>
+              <div className="measurement-tag measurement-tag--a">Massa muscular</div>
+              <div className="measurement-tag measurement-tag--b">Gordura corporal</div>
+              <div className="measurement-tag measurement-tag--c">Risco cardiometabólico</div>
+            </div>
+            <div className="measurement-copy">
+              <span className="eyebrow eyebrow--light">Tecnologia com propósito</span>
+              <h2>Não é sobre colecionar dados.<br />É sobre tomar decisões melhores.</h2>
+              <p>
+                A balança sozinha não mostra o que foi perdido, preservado ou melhorado. Por isso, a avaliação
+                conecta composição corporal, exames, sintomas e hábitos — sem prometer que um único número conte toda a história.
+              </p>
+              <div className="measurement-list">
+                <div><ScanLine size={21} /><span><strong>Ultrassom BodyMetryx</strong>acompanha espessura de gordura e músculo.</span></div>
+                <div><BarChart3 size={21} /><span><strong>Bioimpedância</strong>organiza massa muscular, gordura e água corporal.</span></div>
+                <div><Microscope size={21} /><span><strong>Exames e sinais clínicos</strong>colocam a composição no contexto certo.</span></div>
               </div>
-            </motion.div>
+            </div>
+          </div>
+        </section>
 
-            <motion.h2 variants={fadeInUp} className="text-4xl md:text-5xl font-bold mb-6 leading-tight">
-              Pronto para iniciar<br />sua transformação?
-            </motion.h2>
+        <section className="section team-section" id="equipe">
+          <div className="container">
+            <div className="section-heading section-heading--center">
+              <span className="eyebrow">Uma equipe, uma estratégia</span>
+              <h2>Medicina e nutrição trabalhando na mesma direção.</h2>
+              <p>O cuidado é integrado desde a primeira conversa até o plano que você leva para casa.</p>
+            </div>
 
-            <motion.p variants={fadeInUp} className="text-slate-300 text-xl mb-12 max-w-xl mx-auto leading-relaxed">
-              Dê o primeiro passo para uma vida mais leve e longa.
-            </motion.p>
+            <div className="team-grid">
+              <article className="team-card team-card--robson">
+                <div className="team-card__image"><img src="/team/robson-chamon.jpg" alt="Dr. Robson Chamon" loading="lazy" /></div>
+                <div className="team-card__content">
+                  <span>Visão médica e cardiometabólica</span>
+                  <h3>Dr. Robson Chamon</h3>
+                  <p>Cardiologista. Médico com pós-graduação em Nutrologia — <strong>NÃO ESPECIALISTA</strong>.</p>
+                  <small>CRM-ES 11.252 · RQE 9.306 (Cardiologia)</small>
+                  <a href="https://www.instagram.com/dr.robsonchamon" target="_blank" rel="noreferrer" onClick={() => trackEvent('social_click', { profile: 'robson' })}>
+                    <Instagram size={17} /> @dr.robsonchamon
+                  </a>
+                </div>
+              </article>
 
-            <motion.div variants={scaleIn} className="flex flex-col md:flex-row justify-center items-center gap-6 mb-14">
-              <motion.button
-                onClick={openWhatsapp}
-                whileHover={{ scale: 1.06, boxShadow: '0 20px 40px rgba(37, 211, 102, 0.4)' }}
-                whileTap={{ scale: 0.97 }}
-                className="flex items-center gap-3 text-white px-10 py-5 rounded-full text-xl font-bold shadow-xl transition-colors hover:bg-green-500"
-                style={{ backgroundColor: "#25D366" }}
-              >
-                <Phone size={24} />
-                Agendar via WhatsApp
-              </motion.button>
-            </motion.div>
+              <article className="team-card team-card--clara">
+                <div className="team-card__image"><img src="/team/clara-maria-nunes.jpg" alt="Nutricionista Clara Maria Nunes" loading="lazy" /></div>
+                <div className="team-card__content">
+                  <span>Nutrição que cabe na vida real</span>
+                  <h3>Clara Maria Nunes</h3>
+                  <p>Nutricionista com olhar funcional e estratégia alimentar construída para a sua rotina, preferências e contexto.</p>
+                  <small>CRN 10100434</small>
+                  <a href="https://www.instagram.com/nutriclaramn" target="_blank" rel="noreferrer" onClick={() => trackEvent('social_click', { profile: 'clara' })}>
+                    <Instagram size={17} /> @nutriclaramn
+                  </a>
+                </div>
+                <img className="team-card__signature" src="/brand/clara-logo.png" alt="" aria-hidden="true" />
+              </article>
+            </div>
+          </div>
+        </section>
 
-            <motion.div variants={staggerFast} className="flex flex-col md:flex-row justify-center gap-8 text-slate-400 text-sm">
-              {[
-                { icon: MapPin, label: "Localização Premium", action: () => openLink(CONFIG.links.maps) },
-                { icon: Instagram, label: "@dr.robsonchamon", action: () => openLink(CONFIG.links.instagramRobson) },
-                { icon: Instagram, label: "@nutriclaramn", action: () => openLink(CONFIG.links.instagramClara) },
-              ].map((link, i) => (
-                <motion.button
-                  key={i}
-                  variants={fadeInUp}
-                  onClick={link.action}
-                  whileHover={{ y: -2 }}
-                  className="flex items-center justify-center gap-2 hover:text-white transition-colors"
-                >
-                  <link.icon size={18} style={{ color: CONFIG.colors.secondary }} />
-                  <span>{link.label}</span>
-                </motion.button>
+        <section className="section outcomes-section">
+          <div className="container outcomes-grid">
+            <div>
+              <span className="eyebrow">Resultados com contexto</span>
+              <h2>Uma boa evolução é maior que uma foto de antes e depois.</h2>
+              <p>
+                Cada pessoa responde de forma diferente. Por isso, o acompanhamento observa mudanças que importam
+                para a vida e para a saúde — sem transformar um caso individual em promessa para todos.
+              </p>
+            </div>
+            <div className="outcome-lines">
+              <div><HeartPulse size={21} /><span><strong>Saúde cardiometabólica</strong>Pressão, exames, sintomas e segurança clínica.</span></div>
+              <div><Activity size={21} /><span><strong>Composição e força</strong>Perder gordura protegendo massa muscular e função.</span></div>
+              <div><Utensils size={21} /><span><strong>Adesão na rotina</strong>Alimentação que funciona fora do papel.</span></div>
+              <div><LineChart size={21} /><span><strong>Dados ao longo do tempo</strong>Decisões ajustadas com base na evolução real.</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section className="section followup-section" id="acompanhamento">
+          <div className="container followup-grid">
+            <div className="followup-copy">
+              <span className="eyebrow">Quando a consulta pede continuidade</span>
+              <h2>O cuidado pode continuar entre uma consulta e outra.</h2>
+              <p>
+                Depois da Consulta Integrada, a equipe pode indicar um acompanhamento mais próximo. O formato não é
+                um pacote universal: nasce do que o seu caso precisa e é apresentado somente depois da avaliação.
+              </p>
+              <button className="button button--light" onClick={() => openLola('followup_section')}>
+                Conversar sobre a jornada <ArrowRight size={18} />
+              </button>
+            </div>
+            <div className="followup-features">
+              <article><Clock3 size={22} /><h3>Consultas seriadas</h3><p>Reavaliações para ajustar a estratégia conforme o corpo e a rotina mudam.</p></article>
+              <article><MessageCircle size={22} /><h3>Grupo privado</h3><p>Contato próximo com a equipe em um grupo individual de WhatsApp.</p></article>
+              <article><Smartphone size={22} /><h3>Aplicativo próprio</h3><p>Dados, alimentação e evolução organizados em um só lugar.</p></article>
+              <article><Sparkles size={22} /><h3>Lola no acompanhamento</h3><p>Coleta de dados, registro alimentar, calorias e proteínas com apoio de IA.</p></article>
+            </div>
+          </div>
+        </section>
+
+        <section className="section lola-section">
+          <div className="container lola-grid">
+            <div className="lola-demo" aria-hidden="true">
+              <div className="lola-demo__header"><span>L</span><div><strong>Lola</strong><small>Concierge digital</small></div><i /></div>
+              <div className="lola-demo__body">
+                <p>Além do peso, o que mais fez você pensar que agora era a hora de cuidar disso?</p>
+                <p className="is-user">Quero voltar a ter disposição e cuidar melhor da minha saúde.</p>
+                <p>Entendi. Posso te explicar como a consulta conecta essas duas partes?</p>
+              </div>
+              <div className="lola-demo__footer">Responde no site · Handoff com contexto</div>
+            </div>
+            <div className="lola-copy">
+              <span className="eyebrow eyebrow--light">Lola no site</span>
+              <h2>Antes do WhatsApp, uma conversa que realmente prepara o atendimento.</h2>
+              <p>
+                A Lola entende o motivo real da busca, explica a consulta em micro-passos, apresenta o valor no momento certo
+                e entrega o handoff para a equipe com um código de atendimento — sem colocar dados sensíveis no link.
+              </p>
+              <ul>
+                <li><ShieldCheck size={18} /> Limites clínicos explícitos</li>
+                <li><UserRoundCheck size={18} /> Humano disponível a qualquer momento</li>
+                <li><ClipboardCheck size={18} /> Origem e conversa preparadas para o CRM</li>
+              </ul>
+              <button className="button button--coral" onClick={() => openLola('lola_section')}>
+                Começar conversa <ArrowRight size={18} />
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section className="section faq-section" id="duvidas">
+          <div className="container faq-grid">
+            <div className="faq-intro">
+              <span className="eyebrow">Dúvidas frequentes</span>
+              <h2>Informação clara antes de qualquer decisão.</h2>
+              <p>Se a sua dúvida não estiver aqui, a Lola explica o que é comercial e encaminha o que exige avaliação da equipe.</p>
+              <button className="button button--text" onClick={() => openLola('faq_intro')}>
+                Perguntar à Lola <ArrowRight size={17} />
+              </button>
+            </div>
+            <div className="faq-list">
+              {FAQS.map((faq, index) => (
+                <details key={faq.question} onToggle={(event) => {
+                  if (event.currentTarget.open) trackEvent('faq_open', { faq_index: index + 1 });
+                }}>
+                  <summary>{faq.question}<span aria-hidden="true">+</span></summary>
+                  <p>{faq.answer}</p>
+                </details>
               ))}
-            </motion.div>
-          </motion.div>
-        </div>
-      </Section>
+            </div>
+          </div>
+        </section>
 
-      {/* ── FOOTER ──────────────────────────────────────────────────────── */}
-      <footer className="bg-slate-950 py-12 border-t border-slate-900">
-        <div className="container mx-auto px-4 md:px-6 text-center">
-          <img src={CONFIG.images.logo} alt="Logo Rodapé" className="h-14 w-auto mx-auto mb-5 object-contain opacity-80" />
-          <p className="text-slate-500 text-sm">
-            &copy; {new Date().getFullYear()} Dr. Robson Chamon &amp; Nutri Clara Maria. Todos os direitos reservados.
-          </p>
+        <section className="section final-cta">
+          <div className="container final-cta__card">
+            <div>
+              <span className="eyebrow eyebrow--light">Seu próximo passo</span>
+              <h2>Conte à Lola o que você está buscando.</h2>
+              <p>Em poucos minutos, ela organiza o contexto, explica a consulta e prepara seu atendimento com a equipe.</p>
+            </div>
+            <button className="button button--coral button--large" onClick={() => openLola('final_cta')}>
+              Conversar com a Lola <ArrowRight size={19} />
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <footer className="site-footer">
+        <div className="container site-footer__grid">
+          <div className="site-footer__brand">
+            <img src="/brand/chamon-logo.png" alt="Dr. Chamon Cardiologia Clínica" />
+            <p>Emagrecimento como parte de um cuidado maior: saúde, autonomia e longevidade.</p>
+          </div>
+          <div>
+            <strong>Atendimento</strong>
+            <a href="https://maps.app.goo.gl/AsV8GsD31DwLdYk98" target="_blank" rel="noreferrer" onClick={() => trackEvent('location_click', { placement: 'footer' })}>
+              <MapPin size={16} /> Rua José Alexandre Buaiz, 190, sala 912<br />Enseada do Suá · Vitória, ES
+            </a>
+          </div>
+          <div>
+            <strong>Responsabilidade médica</strong>
+            <p>Dr. Robson Andrade Chamon do Carmo<br />CRM-ES 11.252 · RQE 9.306</p>
+            <small>Cardiologia. Pós-graduação em Nutrologia — NÃO ESPECIALISTA.</small>
+          </div>
+        </div>
+        <div className="container site-footer__bottom">
+          <span>Chamon Soluções em Saúde LTDA · CNPJ 62.724.970/0001-97</span>
+          <span>© {new Date().getFullYear()} · Resultados variam de pessoa para pessoa.</span>
         </div>
       </footer>
+
+      <LolaChat isOpen={chatOpen} onOpenChange={changeLolaState} />
+      <CookieConsent />
+
+      {auditDemoEnabled && !auditOpen && (
+        <button className="audit-demo-launcher" onClick={() => setAuditOpen(true)}>Abrir auditoria local</button>
+      )}
+      {auditOpen && <LolaAuditDemo onClose={() => setAuditOpen(false)} />}
     </div>
   );
 }
+
+export default App;
