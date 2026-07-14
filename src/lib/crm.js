@@ -1,102 +1,40 @@
-const LOCAL_STORAGE_KEY = 'chamon_lola_conversations_v1';
+import { submitLolaHandoff } from './lolaApi';
 
-function makeId(prefix = 'LP') {
-  const date = new Date().toISOString().slice(2, 10).replaceAll('-', '');
-  const random = crypto.randomUUID().replaceAll('-', '').slice(0, 6).toUpperCase();
-  return `${prefix}-${date}-${random}`;
+function onlyDigits(value = '') {
+  return String(value).replace(/\D/g, '');
 }
 
-function normalizePhone(value = '') {
-  const digits = value.replace(/\D/g, '');
-  if (!digits) return '';
-  if (digits.startsWith('55')) return digits;
-  return `55${digits}`;
-}
-
-function readLocalConversations() {
-  try {
-    return JSON.parse(window.localStorage.getItem(LOCAL_STORAGE_KEY) || '[]');
-  } catch {
-    return [];
-  }
-}
-
-function saveLocalConversation(payload) {
-  try {
-    const current = readLocalConversations();
-    window.localStorage.setItem(
-      LOCAL_STORAGE_KEY,
-      JSON.stringify([payload, ...current].slice(0, 30)),
-    );
-  } catch {
-    // O handoff continua mesmo em navegação privada ou com storage bloqueado.
-  }
-}
-
-export function buildLeadPayload({ lead, messages, attribution, sessionId }) {
-  const createdAt = new Date().toISOString();
-  const phone = normalizePhone(lead.phone);
-  const leadId = sessionId || makeId();
-
-  return {
-    schema_version: 'site-lola-lead-v1',
-    idempotency_key: leadId,
-    lead_id: leadId,
-    contact_key: phone ? `phone:${phone}` : `site:${leadId}`,
-    phone_e164: phone ? `+${phone}` : '',
-    name_manual: lead.name?.trim() || '',
-    email: lead.email?.trim().toLowerCase() || '',
-    source_category: 'site_lola',
-    source_confidence: 1,
-    source_evidence: 'chat_lola_emagrecer_chamon_cloud',
-    campaign_label: attribution?.last_touch?.utm_campaign || '',
-    main_goal: lead.mainGoal || 'emagrecimento',
-    nivel_2: lead.levelTwo || '',
-    lifecycle_stage: 'qualificando',
-    pipeline_stage: 'atendimento',
-    conversion_status: 'nao_convertido',
-    priority: lead.priority || 'normal',
-    consent_contact: Boolean(lead.consent),
-    consent_at: lead.consent ? createdAt : '',
-    created_at: createdAt,
-    updated_at: createdAt,
-    attribution,
-    conversation: {
-      channel: 'website',
-      session_id: leadId,
-      messages: messages.map(({ role, text, at }) => ({ role, text, at })),
-    },
+export function isValidCpf(value) {
+  const cpf = onlyDigits(value);
+  if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+  const digit = (length) => {
+    let sum = 0;
+    for (let index = 0; index < length; index += 1) sum += Number(cpf[index]) * (length + 1 - index);
+    const remainder = (sum * 10) % 11;
+    return remainder === 10 ? 0 : remainder;
   };
+  return digit(9) === Number(cpf[9]) && digit(10) === Number(cpf[10]);
 }
 
-export async function persistLead(payload) {
-  const endpoint = import.meta.env.VITE_CRM_LEAD_ENDPOINT;
+export function isValidBirthDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
+  const date = new Date(`${value}T12:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value && date <= new Date();
+}
 
-  if (!endpoint) {
-    saveLocalConversation({ ...payload, delivery_status: 'local_demo' });
-    return { leadId: payload.lead_id, mode: 'local_demo' };
-  }
+export function makeIdempotencyKey() {
+  return crypto.randomUUID();
+}
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+export async function createPreBooking(data, idempotencyKey) {
+  return submitLolaHandoff({
+    idempotency_key: idempotencyKey,
+    full_name: data.fullName.trim(),
+    whatsapp: data.whatsapp.trim(),
+    cpf: data.cpf.trim(),
+    email: data.email.trim(),
+    birth_date: data.birthDate,
+    consent: data.consent,
+    fictitious_data_confirmed: data.fictitiousDataConfirmed,
   });
-
-  if (!response.ok) {
-    saveLocalConversation({ ...payload, delivery_status: 'remote_error' });
-    throw new Error(`CRM respondeu com status ${response.status}`);
-  }
-
-  const result = await response.json().catch(() => ({}));
-  return { leadId: result.lead_id || payload.lead_id, mode: 'remote' };
 }
-
-export function getLocalAuditConversations() {
-  return readLocalConversations();
-}
-
-export function makeSessionId() {
-  return makeId();
-}
-

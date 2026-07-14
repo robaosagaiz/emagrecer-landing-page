@@ -1,86 +1,162 @@
-# Implementação — redesign premium + Lola
+# Implementação — Sprint A do preview Lola
 
-## Escopo desta branch
+## O que esta branch entrega
 
-- Nova landing responsiva para a `Consulta Integrada Chamon`.
-- Identidade Chamon como sistema principal; vinho/coral e assinatura visual da Clara como acentos.
-- Fotos reais da equipe armazenadas localmente para reduzir dependência externa.
-- Copy com Consulta Integrada como produto de entrada e acompanhamento apenas após indicação.
-- Lola funcional no frontend: conexão, nível 2, valor específico, explicação da consulta, micro-sim, preço, cadastro consentido e handoff seguro para WhatsApp.
-- Captura first/last-touch de UTM, GCLID, GBRAID, WBRAID e FBCLID.
-- Consent Mode v2 e eventos de funil sem PII.
-- Auditoria local de demonstração em `/?auditoria=1` durante `npm run dev`.
+Esta branch implementa um preview isolado, reversível e sem integração externa automática:
 
-## O que não é ativado nesta branch
+- WhatsApp direto como ação imediata e `Entender antes com a Lola` como alternativa clara acima da dobra;
+- API e frontend no mesmo serviço Node, com `/healthz`, `/api/lola/chat` e `/api/lola/handoff`;
+- conversa híbrida: estágio, gates comerciais, urgência, preço e pré-agendamento controlados pelo servidor; a IA classifica o contexto em uma intenção fechada e o servidor exibe somente copy aprovada;
+- provider Gemini real exclusivamente server-side e provider stub explícito para testes;
+- pré-agendamento com nome completo, WhatsApp, CPF, e-mail, nascimento e consentimento;
+- sessão, transcript sanitizado e handoff em memória com TTL de 30 minutos;
+- audit sanitizado e protegido por Basic Auth em `/api/lola/preview-audit`;
+- fallback humano quando o modelo falha, mantendo o WhatsApp direto independente da API.
 
-A branch não altera produção, n8n, CRM Black, Google Sheets, Google Ads, Meta Ads ou EasyPanel. A gravação remota só acontece quando `VITE_CRM_LEAD_ENDPOINT` recebe um endpoint próprio do site. Sem a variável, o navegador guarda até 30 conversas localmente para validar UX e auditoria.
+O texto regulatório `NÃO ESPECIALISTA` foi preservado. Não foram alterados produção, EasyPanel, CRM Black, Evolution, Google Sheets, grupos de WhatsApp, campanhas ou tracking IDs.
 
-O endpoint não deve ser o webhook atual da Evolution. Ele precisa ser uma fachada nova com validação, CORS restrito, rate limit e idempotência.
+## Arquitetura do preview
 
-## Contrato do CRM
+```text
+Browser
+  ├─ WhatsApp direto -> wa.me/5527999684359
+  └─ Lola -> API same-origin
+       ├─ cookie de sessão assinado, HTTP-only e SameSite=Strict
+       ├─ máquina de estados e gates determinísticos
+       ├─ Gemini server-side (ou stub somente em testes)
+       ├─ enum fechada de intenção e respostas finais controladas pelo servidor
+       └─ pré-agendamento -> store efêmero -> audit sandbox sanitizado
+```
 
-Payload: `site-lola-lead-v1`.
+O Gemini recebe apenas mensagens de conversa sanitizadas e o contexto comercial mínimo. CPF, nascimento, e-mail, telefone e os demais campos do formulário não passam pelo modelo. Mensagens que contenham padrões de e-mail, telefone, CPF ou data são redigidas antes do modelo e da sessão.
 
-Mapeamento mínimo para `Leads`:
+O servidor executa com logs Fastify desativados. Nenhuma rota coloca PII em URL. O frontend não grava transcript ou formulário em `localStorage`/`sessionStorage`, e o helper de analytics usa allowlist de eventos e propriedades.
 
-- `lead_id` e `idempotency_key`: código `LP-...`.
-- `contact_key`: `phone:<digits>` após captura consentida.
-- `phone_e164`, `name_manual`, `source_category=site_lola`.
-- `source_evidence=chat_lola_emagrecer_chamon_cloud`.
-- `campaign_label`, `main_goal`, `lifecycle_stage=qualificando`.
-- `pipeline_stage=atendimento`, `conversion_status=nao_convertido`.
-- `priority` e timestamps.
+## Estados e regras comerciais
 
-Mapeamento mínimo para `Interactions`:
+Estados canônicos: `contato`, `conexao`, `qualificacao`, `atendimento`, `preco`, `pre_agendamento`, `handoff`, `urgencia` e `fora_escopo`.
 
-- Uma interação por mensagem, com `direction=inbound|assistant_outbound`.
-- `contact_key`, `lead_id`, `timestamp`, `message_type=text`.
-- Histórico bruto preservado no backend protegido; nunca enviado a Ads.
+A abertura e a pergunta de nível 2 são determinísticas. O valor de R$ 500 só aparece após:
 
-O webhook deve responder `2xx` com `{ "lead_id": "LP-..." }`. Deduplicar por `idempotency_key`.
+1. resposta de nível 2;
+2. valor específico reconhecido;
+3. explicação da Consulta Integrada;
+4. micro-sim do visitante.
 
-## Tracking preservado
+Horários nunca são gerados. O formulário cria `pre_agendamento`, não `consulta_agendada`. A interface confirma: `Dados recebidos. A equipe vai consultar a disponibilidade e concluir o agendamento com você.`
 
-- Google Tag Manager: `GTM-NVGHB8ZQ`.
-- Google Analytics 4: `G-YWRKDJGBGX`.
-- Google Ads: `AW-17473187329`.
-- Outras tags existentes no GTM continuam pertencendo ao mesmo contêiner; não foi adicionado Pixel Meta hardcoded para evitar disparo duplicado.
+Texto livre relevante em conexão, qualificação, atendimento e preço passa pelo modelo apenas para classificação contextual. O campo narrativo livre retornado pelo provider nunca é mostrado ao visitante: o servidor aceita uma `response_key` em enum fechada e monta a resposta final a partir de copy aprovada por estágio. Preço precoce, horário, diagnóstico, prescrição, promessa e `Premium` não atravessam essa fronteira. Urgência e prompt injection são interceptados antes do provider.
 
-Eventos enviados ao `dataLayer`:
+## Gemini server-side
 
-- `landing_ready`
-- `cta_click`
-- `chat_open`
-- `chat_started`
-- `lead_context_captured`
-- `consultation_explained`
-- `price_viewed`
-- `lead_qualified`
-- `handoff_whatsapp`
-- `faq_open`
-- `consent_update`
-- `clinical_safety_checkpoint`
+O provider real usa `generateContent` da API Gemini:
 
-Nome, telefone, e-mail, transcrição e contexto clínico são bloqueados no helper de analytics.
+- base padrão: `https://generativelanguage.googleapis.com/v1beta`;
+- modelo padrão: `gemini-2.5-flash`;
+- resposta exigida: JSON (`responseMimeType=application/json`);
+- timeout: 12 segundos;
+- uma tentativa por turno, sem retry em loop.
 
-## Critérios de aceite
+Nenhuma chave entra no bundle Vite. A inicialização padrão exige Gemini; o stub só é ativado com `LOLA_MODEL_PROVIDER=stub`, usado pelos testes e por `npm run preview` local.
 
-1. Build Vite conclui sem erro.
-2. Os três IDs de tracking existem no HTML de origem e no `dist/index.html`.
-3. O fallback `noscript` do GTM continua presente.
-4. UTM e click IDs são preservados como first/last touch.
-5. CTA principal abre a Lola; WhatsApp aparece como handoff, não como primeira etapa.
-6. Preço só aparece depois de contexto, explicação e micro-sim.
-7. Handoff leva apenas código do atendimento no link.
-8. Conteúdo de saúde e PII não entram no `dataLayer`.
-9. Chat oferece humano a qualquer momento e checkpoint de segurança.
-10. Layout funciona em 390 px, 768 px e desktop sem overflow horizontal.
+Variáveis server-side:
 
-## Pendências para produção
+```dotenv
+LOLA_ENV=preview
+LOLA_MODEL_PROVIDER=gemini
+LOLA_MODEL_BASE_URL=https://generativelanguage.googleapis.com/v1beta
+LOLA_MODEL_NAME=gemini-2.5-flash
+LOLA_MODEL_API_KEY=
+LOLA_SESSION_SECRET=
+LOLA_PREVIEW_AUDIT_TOKEN=
+LOLA_HANDOFF_ADAPTER=sandbox
+LOLA_ALLOW_REAL_PII=false
+PORT=3000
+```
 
-- Criar o webhook dedicado e o painel central autenticado de auditoria.
-- Conectar agenda real para oferecer duas opções sem inventar disponibilidade.
-- Revisar o texto regulatório final e confirmar o cadastro da pós-graduação no CRM-ES.
-- Importar histórias reais da pasta `Resultados` somente quando houver acesso aos arquivos e montagem educativa compatível com a Resolução CFM 2.336/2023.
-- Configurar no GTM quais eventos viram conversões de GA4, Google Ads e Meta e validar deduplicação no modo Preview.
+Use segredos fortes apenas no EasyPanel. `.env.example` contém somente nomes e exemplos inertes.
 
+## Contrato `site-lola-handoff-v2`
+
+Entrada same-origin de `/api/lola/handoff`:
+
+- `idempotency_key` UUID;
+- `full_name`, `whatsapp`, `cpf`, `email`, `birth_date`;
+- `consent=true`;
+- no preview, `fictitious_data_confirmed=true` quando `LOLA_ALLOW_REAL_PII=false`.
+
+Validações: nome e sobrenome, telefone normalizado para E.164 brasileiro, dígitos verificadores do CPF, e-mail válido e nascimento existente/não futuro.
+
+Registro efêmero interno:
+
+- `pipeline_stage=pre_agendamento`;
+- `lifecycle_stage=qualificando`;
+- `conversion_status=nao_convertido`;
+- `registration_data_status=complete`;
+- `event_type=site_prebooking_completed`.
+
+O replay da mesma chave na mesma sessão devolve o mesmo `LP-*` sem duplicar o registro. O link de continuação no WhatsApp contém somente uma mensagem genérica e o código `LP-*`.
+
+## Audit do preview
+
+`GET /api/lola/preview-audit` exige Basic Auth:
+
+- usuário fixo: `preview`;
+- senha: valor de `LOLA_PREVIEW_AUDIT_TOKEN`.
+
+Exemplo local, sem usar um token real em histórico compartilhado:
+
+```bash
+curl -u 'preview:SEU_TOKEN_LOCAL' http://127.0.0.1:3000/api/lola/preview-audit
+```
+
+O retorno contém apenas código, estágio, status, timestamp e adapter. Não retorna nome, telefone, CPF, e-mail, nascimento ou transcript.
+
+## Execução e verificação
+
+```bash
+npm install
+npm run check
+npm run test:e2e
+npm audit
+```
+
+Para smoke local com provider stub e dados fictícios:
+
+```bash
+npm run build
+npm run preview
+```
+
+O servidor serve `dist/` e API no mesmo processo. `GET /healthz` responde somente `{ "status": "ok" }`.
+
+## Preview versus produção
+
+Funcional no Sprint A:
+
+- UX dos dois CTAs;
+- chat híbrido e contrato Gemini;
+- guardrails, sessão, rate limit e headers;
+- validação e idempotência do pré-agendamento;
+- store efêmero e audit sandbox protegido.
+
+O rate limit do preview usa o endereço do socket, não cookies nem cabeçalhos fornecidos pelo visitante. Como o serviço está atrás do proxy do EasyPanel, esse limite pode se tornar um bucket compartilhado; antes de qualquer ativação pública em produção, ele deve migrar para uma camada distribuída confiável no edge/conector.
+
+Não funcional/ativado nesta branch:
+
+- gravação no CRM Black, Google Sheets ou datastore cadastral;
+- mensagem em grupo interno ou paciente;
+- consulta de agenda real;
+- persistência durável;
+- melhoria autônoma de prompt;
+- confirmação de consulta.
+
+O provider Gemini real está implementado, mas sua validação exige `LOLA_MODEL_API_KEY` server-side. Sem a credencial, o servidor não deve ser apresentado como IA real; o stub existe exclusivamente para teste controlado.
+
+## Sprint B, fora do escopo
+
+Após aprovação, um conector dedicado poderá enviar `site-lola-handoff-v2` ao CRM. Isso exige decisão prévia sobre datastore e retenção de CPF/nascimento, acessos, correção/exclusão, política de privacidade e assinatura do endpoint. O CRM Black continuará humano-no-loop; o futuro adapter enviará somente alerta interno sanitizado e nunca rascunho automático ao paciente.
+
+## Rollback
+
+O rollback do preview é redeployar o commit anterior `9e94502` no serviço temporário. O deploy principal não participa do Sprint A e não deve ser alterado.

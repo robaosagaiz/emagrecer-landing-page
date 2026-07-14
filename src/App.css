@@ -8,6 +8,22 @@
   background: var(--paper);
 }
 
+.preview-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 120;
+  width: 100%;
+  min-height: 28px;
+  padding: 6px 16px;
+  color: #fff8df;
+  text-align: center;
+  background: #6e1830;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
 .container {
   width: min(1180px, calc(100% - 48px));
   margin-inline: auto;
@@ -223,6 +239,10 @@ summary:focus-visible {
   transition: background 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
 }
 
+.site-header--preview {
+  top: 28px;
+}
+
 .site-header--scrolled {
   background: rgba(255, 254, 251, 0.92);
   border-bottom-color: rgba(22, 49, 79, 0.08);
@@ -321,7 +341,12 @@ summary:focus-visible {
 .hero__actions {
   display: flex;
   align-items: center;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.hero__actions .button--whatsapp {
+  box-shadow: 0 15px 34px rgba(19, 121, 91, 0.24);
 }
 
 .hero__trust {
@@ -1257,6 +1282,12 @@ summary:focus-visible {
   color: #b8c5d0;
 }
 
+.final-cta__actions {
+  display: grid;
+  gap: 10px;
+  min-width: 270px;
+}
+
 .site-footer {
   padding: 75px 0 28px;
   background: #edf0f2;
@@ -1683,6 +1714,55 @@ summary:focus-visible {
   line-height: 1.4;
 }
 
+.field-error {
+  display: block;
+  margin-top: 4px;
+  color: #a23b4f !important;
+  font-size: 0.58rem;
+  font-weight: 700 !important;
+}
+
+.chat-demo-confirm {
+  padding: 9px;
+  background: #fff7e6;
+  border: 1px solid #efd49a;
+  border-radius: 8px;
+}
+
+.chat-loading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #60778b;
+  font-size: 0.65rem;
+}
+
+.chat-loading svg {
+  animation: chat-spin 900ms linear infinite;
+}
+
+@keyframes chat-spin {
+  to { transform: rotate(360deg); }
+}
+
+.chat-complete {
+  padding: 15px;
+  background: white;
+  border: 1px solid #cfe4dc;
+  border-radius: 13px;
+}
+
+.chat-complete strong {
+  color: var(--ink);
+  font-size: 0.78rem;
+}
+
+.chat-complete p {
+  margin: 7px 0 12px;
+  font-size: 0.68rem;
+  line-height: 1.55;
+}
+
 .chat-transcript > .button--whatsapp {
   align-self: stretch;
   margin: 4px 0 8px;
@@ -2088,6 +2168,11 @@ summary:focus-visible {
     padding: 46px;
   }
 
+  .final-cta__actions {
+    width: min(100%, 360px);
+    min-width: 0;
+  }
+
   .site-footer__grid {
     grid-template-columns: 1fr 1fr;
     gap: 44px;
@@ -2124,6 +2209,10 @@ summary:focus-visible {
     align-items: stretch;
     flex-direction: column;
     gap: 8px;
+  }
+
+  .hero__actions .button {
+    width: 100%;
   }
 
   .hero__actions .button--text {

@@ -6,17 +6,25 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview",
-    "lint": "eslint src scripts vite.config.js",
-    "test:e2e": "playwright test",
+    "start": "node server/index.js",
+    "preview": "LOLA_MODEL_PROVIDER=stub LOLA_ENV=preview LOLA_HANDOFF_ADAPTER=sandbox LOLA_SESSION_SECRET=development-only-session-secret-change-me LOLA_PREVIEW_AUDIT_TOKEN=development-audit-token-change-me node server/index.js",
+    "lint": "eslint src server scripts tests vite.config.js playwright.config.js",
+    "test:api": "node --test tests/api/*.spec.js",
+    "test:e2e": "npm run build && playwright test tests/landing.spec.js",
+    "test": "npm run test:api && npm run test:e2e",
     "verify:tracking": "node scripts/verify-tracking.mjs",
-    "check": "npm run lint && npm run build && npm run verify:tracking"
+    "check": "npm run lint && npm run build && npm run verify:tracking && npm run test:api"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.1",
+    "@fastify/rate-limit": "^10.3.0",
+    "@fastify/static": "^10.1.0",
+    "fastify": "^5.10.0",
     "framer-motion": "^12.38.0",
     "lucide-react": "^0.344.0",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react-dom": "^18.2.0",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.12.1",

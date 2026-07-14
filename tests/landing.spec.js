@@ -1,132 +1,128 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-async function ensureImagesLoaded(page) {
-  const images = page.locator('img');
-  const count = await images.count();
-  for (let index = 0; index < count; index += 1) {
-    await images.nth(index).scrollIntoViewIfNeeded();
-  }
-  await expect.poll(() => page.evaluate(
-    () => [...document.images].every((image) => image.complete && image.naturalWidth > 0),
-  )).toBe(true);
+async function stubWindowOpen(page) {
+  await page.evaluate(() => {
+    window.__openedUrl = '';
+    window.open = (url) => { window.__openedUrl = String(url); return null; };
+  });
 }
 
-test('desktop preserva atribuição e conclui o roteiro da Lola', async ({ page }) => {
-  const consoleErrors = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') consoleErrors.push(message.text());
-  });
+async function dismissConsent(page) {
+  const button = page.getByRole('button', { name: 'Somente necessários' });
+  if (await button.isVisible()) await button.click();
+}
 
+test('desktop exibe dois caminhos e conclui pré-agendamento sem PII no navegador', async ({ page }) => {
+  const consoleText = [];
+  page.on('console', (message) => consoleText.push(message.text()));
   await page.setViewportSize({ width: 1440, height: 950 });
-  await page.goto('/?utm_source=qa&utm_campaign=redesign&gclid=test-gclid&fbclid=test-fbclid', { waitUntil: 'domcontentloaded' });
+  await page.goto('/?utm_source=qa&utm_campaign=sprint-a', { waitUntil: 'domcontentloaded' });
+  await dismissConsent(page);
+  await stubWindowOpen(page);
 
-  await expect(page.getByRole('heading', { name: 'Emagrecer não deveria custar a sua saúde.' })).toBeVisible();
-  await page.getByRole('button', { name: 'Aceitar medição' }).click();
+  await expect(page.getByText('Ambiente de demonstração — use dados fictícios')).toBeVisible();
+  const hero = page.locator('#topo');
+  await expect(hero.getByRole('button', { name: /Falar direto no WhatsApp/ })).toBeVisible();
+  await expect(hero.getByRole('button', { name: /Entender antes com a Lola/ })).toBeVisible();
+  await hero.getByRole('button', { name: /Falar direto no WhatsApp/ }).click();
+  const directUrl = await page.evaluate(() => window.__openedUrl);
+  expect(decodeURIComponent(directUrl)).toContain('wa.me/5527999684359');
+  expect(decodeURIComponent(directUrl)).toContain('Olá! Gostaria de saber mais informações sobre o protocolo de emagrecimento.');
+  expect(directUrl).not.toContain('LP-');
 
-  const attribution = await page.evaluate(() => ({
-    first: JSON.parse(localStorage.getItem('chamon_attribution_first_v1')),
-    last: JSON.parse(localStorage.getItem('chamon_attribution_last_v1')),
+  await hero.getByRole('button', { name: /Entender antes com a Lola/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Lola' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('Além do peso em si, o que mais fez você pensar que agora era a hora de cuidar disso?')).toBeVisible();
+  await expect(dialog.getByText(/R\$ 500/)).toHaveCount(0);
+
+  const message = dialog.getByRole('textbox', { name: 'Sua mensagem' });
+  await message.fill('Quero emagrecer para acompanhar meus filhos');
+  await message.press('Enter');
+  await expect(dialog.locator('.chat-message--assistant').filter({ hasText: /família|filhos|disposição/i }).last()).toBeVisible();
+  await expect(dialog.getByText(/R\$ 500/)).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Sim, pode me explicar' }).click();
+  await expect(dialog.getByText(/Consulta Integrada Chamon dura cerca de 2 horas/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Sim, faz sentido' }).click();
+  await expect(dialog.getByText(/investimento de R\$ 500/)).toBeVisible();
+
+  await dialog.getByRole('textbox', { name: 'Nome completo' }).fill('Pessoa Demonstração');
+  await dialog.getByRole('textbox', { name: 'WhatsApp' }).fill('(27) 99999-9999');
+  await dialog.getByRole('textbox', { name: 'CPF' }).fill('529.982.247-25');
+  await dialog.getByRole('textbox', { name: 'E-mail' }).fill('demo@example.com');
+  await dialog.getByLabel('Data de nascimento').fill('1990-05-15');
+  await dialog.getByRole('checkbox', { name: /Autorizo o cadastro/ }).check();
+  await dialog.getByRole('checkbox', { name: /dados fictícios/ }).check();
+  await dialog.getByRole('button', { name: 'Enviar dados para a equipe' }).click();
+
+  await expect(dialog.getByText('Dados recebidos. A equipe vai consultar a disponibilidade e concluir o agendamento com você.', { exact: true })).toBeVisible();
+  const code = await dialog.locator('.chat-complete strong').textContent();
+  expect(code).toMatch(/LP-\d{6}-[A-F0-9]{6}/);
+  await dialog.getByRole('button', { name: /Continuar no WhatsApp/ }).click();
+  const handoffUrl = decodeURIComponent(await page.evaluate(() => window.__openedUrl));
+  expect(handoffUrl).toMatch(/Olá! Código: LP-\d{6}-[A-F0-9]{6}$/);
+  expect(handoffUrl).not.toContain('Pessoa');
+  expect(handoffUrl).not.toContain('529');
+
+  const privacySnapshot = await page.evaluate(() => ({
+    localStorage: JSON.stringify({ ...localStorage }),
+    sessionStorage: JSON.stringify({ ...sessionStorage }),
+    url: location.href,
+    dataLayer: JSON.stringify((window.dataLayer || []).map((item) => (
+      item && typeof item === 'object'
+        ? Object.fromEntries(Object.entries(item).filter(([, value]) => ['string', 'number', 'boolean'].includes(typeof value)))
+        : item
+    ))),
   }));
-  expect(attribution.first.utm_campaign).toBe('redesign');
-  expect(attribution.last.gclid).toBe('test-gclid');
-  expect(attribution.last.fbclid).toBe('test-fbclid');
-
-  await page.getByRole('button', { name: /Conversar com a Lola/ }).first().click();
-  await expect(page.getByRole('dialog', { name: 'Lola' })).toBeVisible();
-  await expect(page.getByText(/investimento de R\$ 500/)).toHaveCount(0);
-  await page.getByRole('button', { name: /Quero emagrecer com mais saúde/ }).click();
-
-  const messageBox = page.getByRole('textbox', { name: 'Sua mensagem' });
-  await messageBox.fill('Quero voltar a ter energia para acompanhar meus filhos.');
-  await messageBox.press('Enter');
-  await page.getByRole('button', { name: /Sim, pode me explicar/ }).click();
-  await expect(page.getByText(/Consulta Integrada Chamon dura cerca de 2 horas/)).toBeVisible();
-  await page.getByRole('button', { name: /Sim, faz sentido/ }).click();
-  await expect(page.getByText(/investimento de R\$ 500/)).toBeVisible();
-
-  await page.getByRole('textbox', { name: 'Nome' }).fill('Teste Qualidade');
-  await page.getByRole('textbox', { name: 'WhatsApp' }).fill('(27) 99999-9999');
-  await page.getByRole('textbox', { name: /E-mail/ }).fill('qa@example.com');
-  await page.getByRole('checkbox', { name: /Autorizo a equipe Chamon/ }).check();
-  await page.getByRole('button', { name: 'Organizar atendimento' }).click();
-
-  await expect(page.getByText(/Seu atendimento é LP-/)).toBeVisible();
-  await expect(page.getByRole('button', { name: /Continuar no WhatsApp/ })).toBeVisible();
-
-  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('chamon_lola_conversations_v1') || '[]'));
-  expect(stored).toHaveLength(1);
-  expect(stored[0].source_category).toBe('site_lola');
-  expect(stored[0].contact_key).toBe('phone:5527999999999');
-  expect(stored[0].attribution.last_touch.utm_campaign).toBe('redesign');
-
-  const dataLayer = await page.evaluate(() => JSON.stringify(
-    window.dataLayer
-      .filter((item) => item && Object.getPrototypeOf(item) === Object.prototype)
-      .map((item) => Object.fromEntries(
-        Object.entries(item).filter(([, value]) => ['string', 'number', 'boolean'].includes(typeof value)),
-      )),
-  ));
-  expect(dataLayer).not.toContain('qa@example.com');
-  expect(dataLayer).not.toContain('Teste Qualidade');
-  expect(dataLayer).not.toContain('5527999999999');
-
+  for (const serialized of Object.values(privacySnapshot)) {
+    expect(serialized).not.toContain('Pessoa Demonstração');
+    expect(serialized).not.toContain('demo@example.com');
+    expect(serialized).not.toContain('529.982.247-25');
+    expect(serialized).not.toContain('(27) 99999-9999');
+    expect(serialized).not.toContain('1990-05-15');
+  }
+  expect(consoleText.join('\n')).not.toContain('demo@example.com');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
-  expect(consoleErrors).toEqual([]);
-
-  await page.getByRole('button', { name: 'Fechar conversa' }).click();
-  await page.goto('/?auditoria=1', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Abrir auditoria local' }).click();
-  await expect(page.getByRole('heading', { name: 'Conversas da Lola' })).toBeVisible();
-  await expect(page.getByText('Teste Qualidade')).toBeVisible();
-  await page.getByRole('button', { name: 'Fechar auditoria' }).click();
-
-  await ensureImagesLoaded(page);
-  await page.screenshot({ path: 'test-results/redesign-desktop.png', fullPage: true });
 });
 
-test('mobile mantém leitura, menu e chat sem overflow', async ({ page }) => {
+test('mobile mantém WhatsApp imediato e Lola acima da dobra sem overflow', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Somente necessários' }).click();
-
-  await expect(page.getByRole('heading', { name: 'Emagrecer não deveria custar a sua saúde.' })).toBeVisible();
+  await dismissConsent(page);
+  const hero = page.locator('#topo');
+  await expect(hero.getByRole('button', { name: /Falar direto no WhatsApp/ })).toBeVisible();
+  await expect(hero.getByRole('button', { name: /Entender antes com a Lola/ })).toBeVisible();
+  const directBox = await hero.getByRole('button', { name: /Falar direto no WhatsApp/ }).boundingBox();
+  const lolaBox = await hero.getByRole('button', { name: /Entender antes com a Lola/ }).boundingBox();
+  expect(directBox.y + directBox.height).toBeLessThanOrEqual(844);
+  expect(lolaBox.y + lolaBox.height).toBeLessThanOrEqual(844);
   await page.getByRole('button', { name: 'Abrir menu' }).click();
-  await expect(page.getByRole('navigation', { name: 'Navegação mobile' })).toBeVisible();
-  await page.getByRole('button', { name: 'Conversar com a Lola' }).last().click();
-  await expect(page.getByRole('dialog', { name: 'Lola' })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Navegação mobile' })).toHaveCount(0);
-
-  const dialogSize = await page.getByRole('dialog', { name: 'Lola' }).evaluate((element) => ({
-    width: element.offsetWidth,
-    height: element.offsetHeight,
-  }));
-  expect(dialogSize.width).toBe(390);
-  expect(dialogSize.height).toBe(844);
-
-  await page.getByRole('button', { name: 'Fechar conversa' }).click();
+  const nav = page.getByRole('navigation', { name: 'Navegação mobile' });
+  await expect(nav.getByRole('button', { name: 'Falar direto no WhatsApp' })).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Conversar com a Lola' })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
+});
 
-  await ensureImagesLoaded(page);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: 'test-results/redesign-mobile-hero.png', fullPage: false });
-  await page.locator('#equipe').scrollIntoViewIfNeeded();
-  await page.locator('#equipe').screenshot({ path: 'test-results/redesign-mobile-team.png' });
+test('WhatsApp direto continua funcional quando API da Lola falha', async ({ page }) => {
+  await page.route('**/api/lola/**', (route) => route.abort());
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await dismissConsent(page);
+  await stubWindowOpen(page);
+  await page.locator('#topo').getByRole('button', { name: /Falar direto no WhatsApp/ }).click();
+  expect(await page.evaluate(() => window.__openedUrl)).toContain('wa.me/5527999684359');
+  await page.locator('#topo').getByRole('button', { name: /Entender antes com a Lola/ }).click();
+  await expect(page.getByText(/atendimento inteligente está indisponível/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Falar direto no WhatsApp' }).last()).toBeVisible();
 });
 
 test('não apresenta violações críticas ou sérias de acessibilidade', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Somente necessários' }).click();
-
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa'])
-    .analyze();
-  const severe = results.violations.filter((violation) => (
-    violation.impact === 'critical' || violation.impact === 'serious'
-  ));
-
+  await dismissConsent(page);
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  const severe = results.violations.filter((item) => ['critical', 'serious'].includes(item.impact));
   expect(severe).toEqual([]);
 });

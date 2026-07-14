@@ -17,7 +17,6 @@ import {
   Menu,
   MessageCircle,
   Microscope,
-  MoveRight,
   Quote,
   ScanLine,
   ShieldCheck,
@@ -29,7 +28,6 @@ import {
   X,
 } from 'lucide-react';
 import CookieConsent from './components/CookieConsent';
-import LolaAuditDemo from './components/LolaAuditDemo';
 import LolaChat from './components/LolaChat';
 import { trackEvent } from './lib/analytics';
 import { captureAttribution } from './lib/attribution';
@@ -41,6 +39,9 @@ const NAV_ITEMS = [
   { href: '#acompanhamento', label: 'Acompanhamento' },
   { href: '#duvidas', label: 'Dúvidas' },
 ];
+
+const WHATSAPP_NUMBER = '5527999684359';
+const WHATSAPP_DIRECT_MESSAGE = 'Olá! Gostaria de saber mais informações sobre o protocolo de emagrecimento.';
 
 const FAQS = [
   {
@@ -85,15 +86,17 @@ function App() {
   const [chatOpen, setChatOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [auditOpen, setAuditOpen] = useState(false);
-  const auditDemoEnabled = import.meta.env.DEV
-    && new URLSearchParams(window.location.search).get('auditoria') === '1';
+  const [previewMode, setPreviewMode] = useState(false);
 
   useEffect(() => {
     captureAttribution();
     trackEvent('landing_ready', { page_variant: 'redesign_premium_lola' });
     const onScroll = () => setScrolled(window.scrollY > 24);
     window.addEventListener('scroll', onScroll, { passive: true });
+    fetch('/api/lola/config', { credentials: 'same-origin' })
+      .then((response) => response.ok ? response.json() : null)
+      .then((config) => setPreviewMode(Boolean(config?.preview_mode)))
+      .catch(() => {});
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
@@ -108,6 +111,13 @@ function App() {
     if (nextOpen) setMenuOpen(false);
   }
 
+  function openDirectWhatsapp(placement) {
+    trackEvent('cta_click', { placement, destination: 'whatsapp_direct' });
+    const message = encodeURIComponent(WHATSAPP_DIRECT_MESSAGE);
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${message}`, '_blank', 'noopener,noreferrer');
+    setMenuOpen(false);
+  }
+
   function scrollTo(href, placement = 'navigation') {
     document.querySelector(href)?.scrollIntoView({ behavior: 'smooth' });
     setMenuOpen(false);
@@ -118,7 +128,9 @@ function App() {
     <div className="site-shell">
       <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
 
-      <header className={`site-header ${scrolled ? 'site-header--scrolled' : ''}`}>
+      {previewMode && <div className="preview-banner" role="status">Ambiente de demonstração — use dados fictícios</div>}
+
+      <header className={`site-header ${scrolled ? 'site-header--scrolled' : ''} ${previewMode ? 'site-header--preview' : ''}`}>
         <div className="container site-header__inner">
           <a className="brand" href="#topo" onClick={() => scrollTo('#topo', 'brand')} aria-label="Dr. Chamon — início">
             <img src="/brand/chamon-logo.png" alt="Dr. Chamon Cardiologia Clínica" />
@@ -148,6 +160,9 @@ function App() {
                 {item.label}<ChevronRight size={17} />
               </a>
             ))}
+            <button className="button button--whatsapp button--full" onClick={() => openDirectWhatsapp('mobile_menu')}>
+              Falar direto no WhatsApp
+            </button>
             <button className="button button--primary button--full" onClick={() => openLola('mobile_menu')}>
               Conversar com a Lola
             </button>
@@ -167,11 +182,11 @@ function App() {
                 e construir uma estratégia que faça sentido para o seu corpo, sua rotina e o seu futuro.
               </p>
               <div className="hero__actions">
-                <button className="button button--primary button--large" onClick={() => openLola('hero_primary')}>
-                  Conversar com a Lola <ArrowRight size={19} />
+                <button className="button button--whatsapp button--large" onClick={() => openDirectWhatsapp('hero_primary')}>
+                  Falar direto no WhatsApp <MessageCircle size={19} />
                 </button>
-                <button className="button button--text" onClick={() => scrollTo('#consulta', 'hero_secondary')}>
-                  Conhecer a consulta <MoveRight size={18} />
+                <button className="button button--ghost button--large" onClick={() => openLola('hero_secondary')}>
+                  Entender antes com a Lola <ArrowRight size={18} />
                 </button>
               </div>
               <ul className="hero__trust" aria-label="Diferenciais da consulta">
@@ -441,12 +456,17 @@ function App() {
           <div className="container final-cta__card">
             <div>
               <span className="eyebrow eyebrow--light">Seu próximo passo</span>
-              <h2>Conte à Lola o que você está buscando.</h2>
-              <p>Em poucos minutos, ela organiza o contexto, explica a consulta e prepara seu atendimento com a equipe.</p>
+              <h2>Escolha como prefere começar.</h2>
+              <p>Fale agora com a equipe no WhatsApp ou entenda primeiro a consulta em uma conversa com a Lola.</p>
             </div>
-            <button className="button button--coral button--large" onClick={() => openLola('final_cta')}>
-              Conversar com a Lola <ArrowRight size={19} />
-            </button>
+            <div className="final-cta__actions">
+              <button className="button button--whatsapp button--large" onClick={() => openDirectWhatsapp('final_cta_primary')}>
+                Falar direto no WhatsApp <MessageCircle size={19} />
+              </button>
+              <button className="button button--light button--large" onClick={() => openLola('final_cta_secondary')}>
+                Entender antes com a Lola <ArrowRight size={19} />
+              </button>
+            </div>
           </div>
         </section>
       </main>
@@ -475,13 +495,8 @@ function App() {
         </div>
       </footer>
 
-      <LolaChat isOpen={chatOpen} onOpenChange={changeLolaState} />
+      <LolaChat isOpen={chatOpen} onOpenChange={changeLolaState} onDirectWhatsapp={openDirectWhatsapp} />
       <CookieConsent />
-
-      {auditDemoEnabled && !auditOpen && (
-        <button className="audit-demo-launcher" onClick={() => setAuditOpen(true)}>Abrir auditoria local</button>
-      )}
-      {auditOpen && <LolaAuditDemo onClose={() => setAuditOpen(false)} />}
     </div>
   );
 }
